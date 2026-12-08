@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chanjuz Raw Material Investment — Ledger, Expenses & Debt Settlement</title>
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Chart.js for Graphs -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <!-- jsPDF & AutoTable -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: #f3f4f6;
+      padding-bottom: 85px;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    @keyframes fall {
+      0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(100vh) rotate(360deg); opacity: 0; }
+    }
+    .flower-particle {
+      position: fixed;
+      top: -30px;
+      font-size: 24px;
+      animation: fall 1s linear forwards;
+      z-index: 9999;
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="text-gray-800 antialiased">
+
+  <!-- Top App Bar -->
+  <header class="bg-emerald-700 text-white sticky top-0 z-30 shadow-md">
+    <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+      <div>
+        <h1 class="text-base font-bold tracking-tight flex items-center gap-2">
+          <i data-lucide="truck" class="w-5 h-5"></i> Chanjuz Raw Material Investment
+        </h1>
+        <p class="text-[11px] text-emerald-100">Sales, Expenses, Stock Balance & Debt Tracking</p>
+      </div>
+      <div id="networkStatus" class="flex items-center gap-1.5 bg-emerald-800 px-2.5 py-1 rounded-full text-xs font-medium">
+        <span id="statusDot" class="w-2 h-2 rounded-full bg-green-400"></span>
+        <span id="statusText">Online</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-lg mx-auto p-4 space-y-4">
+
+    <!-- ================= TAB 1: DASHBOARD ================= -->
+    <section id="tab-dashboard" class="tab-content active space-y-4">
+      <div class="bg-gradient-to-br from-emerald-700 to-emerald-900 text-white rounded-2xl p-5 shadow-lg">
+        <div class="flex justify-between items-start">
+          <div>
+            <p class="text-emerald-200 text-xs uppercase font-semibold tracking-wider">Auto Total Sum of Sales</p>
+            <h2 id="dashTotalSales" class="text-3xl font-extrabold mt-1">KES 0.00</h2>
+          </div>
+          <span class="bg-emerald-600/60 text-xs px-2.5 py-1 rounded-lg font-medium" id="dashTotalCount">0 Records</span>
+        </div>
+
+        <div class="mt-4 pt-3 border-t border-emerald-600/50 grid grid-cols-3 gap-2 text-xs text-emerald-100">
+          <div>
+            <span class="block text-[10px] text-emerald-300">Expenses</span>
+            <strong id="dashTotalExpenses" class="text-amber-300">KES 0</strong>
+          </div>
+          <div class="text-center">
+            <span class="block text-[10px] text-emerald-300">Pending Debt</span>
+            <strong id="dashTotalDebt" class="text-red-300">KES 0</strong>
+          </div>
+          <div class="text-right">
+            <span class="block text-[10px] text-emerald-300">Net Balance</span>
+            <strong id="dashNetBalance" class="text-white">KES 0</strong>
+          </div>
+        </div>
+
+        <div class="mt-4">
+          <div class="grid grid-cols-3 gap-1 text-[11px] text-emerald-100 mb-1.5">
+            <span>M-Pesa: <strong id="dashMpesaAmt">KES 0</strong></span>
+            <span class="text-center">Cash: <strong id="dashCashAmt">KES 0</strong></span>
+            <span class="text-right">Bank: <strong id="dashBankAmt">KES 0</strong></span>
+          </div>
+          <div class="w-full bg-emerald-950 rounded-full h-2.5 overflow-hidden flex">
+            <div id="mpesaBar" class="bg-green-400 h-2.5 transition-all duration-500" style="width: 34%"></div>
+            <div id="cashBar" class="bg-amber-400 h-2.5 transition-all duration-500" style="width: 33%"></div>
+            <div id="bankBar" class="bg-sky-400 h-2.5 transition-all duration-500" style="width: 33%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="dashboardInsightBanner" class="relative overflow-hidden rounded-2xl p-4 text-white shadow-lg bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 min-h-[108px] transition-all duration-700">
+        <div class="flex items-center justify-between gap-3"><div class="flex-1"><p id="insightBannerLabel" class="text-[10px] uppercase tracking-widest font-bold text-white/80">Business Snapshot</p><h3 id="insightBannerTitle" class="text-lg font-extrabold mt-1">Insights loading…</h3><p id="insightBannerText" class="text-xs text-white/90 mt-1">Sales and expenses overview</p></div><div id="insightBannerIcon" class="text-4xl animate-pulse">📊</div></div>
+        <div class="flex gap-1 mt-3"><span class="h-1 rounded-full bg-white/70 w-1/4"></span><span class="h-1 rounded-full bg-white/30 w-1/4"></span><span class="h-1 rounded-full bg-white/30 w-1/4"></span><span class="h-1 rounded-full bg-white/30 w-1/4"></span></div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3">
+        <button onclick="switchTab('tab-record')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 px-4 rounded-xl shadow flex items-center justify-center gap-2 transition">
+          <i data-lucide="plus-circle" class="w-4 h-4"></i> Record Sale
+        </button>
+        <button onclick="switchTab('tab-expenses')" class="bg-amber-600 hover:bg-amber-700 text-white font-semibold py-3 px-4 rounded-xl shadow flex items-center justify-center gap-2 transition">
+          <i data-lucide="wallet" class="w-4 h-4"></i> Record Expense
+        </button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5">
+        <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 text-center">
+          <p class="text-xs text-gray-500 font-medium">Sand / Soil</p>
+          <p id="statSand" class="text-sm font-bold text-gray-800 mt-1">0</p>
+        </div>
+        <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 text-center">
+          <p class="text-xs text-gray-500 font-medium">Ballast</p>
+          <p id="statBallast" class="text-sm font-bold text-gray-800 mt-1">0</p>
+        </div>
+        <div class="bg-white p-3 rounded-xl shadow-sm border border-gray-100 text-center">
+          <p class="text-xs text-gray-500 font-medium">Stones</p>
+          <p id="statStones" class="text-sm font-bold text-gray-800 mt-1">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-gray-800 text-sm">Recent Records & Deliveries</h3>
+          <button onclick="switchTab('tab-ledger')" class="text-xs text-emerald-700 font-semibold">View All →</button>
+        </div>
+        <div id="recentList" class="space-y-2.5 text-sm">
+          <p class="text-gray-400 text-xs text-center py-4">No sales recorded yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 2: RECORD SALE FORM ================= -->
+    <section id="tab-record" class="tab-content">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+        <h2 class="text-lg font-bold text-gray-800 mb-1">New Material Sale</h2>
+        <p class="text-xs text-gray-500 mb-4">Complete details and save the sale. Download invoices only when requested.</p>
+
+        <form id="salesForm" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">1. Sales No. (Auto-Generated)</label>
+            <input type="text" id="salesNo" readonly class="w-full bg-gray-100 text-gray-600 font-mono font-bold text-sm px-3.5 py-2.5 rounded-xl border border-gray-200 cursor-not-allowed focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">2. Material Type *</label>
+            <select id="itemSold" required onchange="handleItemChange()" class="w-full bg-white text-sm px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+              <option value="">-- Select Material --</option>
+              <option value="Sand">Sand</option>
+              <option value="Ballast">Ballast</option>
+              <option value="Stones">Stones</option>
+              <option value="Murram">Murram</option>
+              <option value="Red soil">Red soil</option>
+            </select>
+          </div>
+
+          <!-- Stones Subtypes & Length in Feet -->
+          <div id="stonesCategoryContainer" class="hidden space-y-3 bg-amber-50/70 p-3.5 rounded-xl border border-amber-200">
+            <div>
+              <label class="block text-xs font-semibold text-amber-900 mb-1">Stones Category *</label>
+              <select id="stoneCategory" onchange="handleStoneCategoryChange()" class="w-full bg-white text-sm px-3 py-2 rounded-lg border border-amber-300 focus:outline-none">
+                <option value="">-- Select Stone Category --</option>
+                <option value="Foundation stones">Foundation stones</option>
+                <option value="Machine cut stones">Machine cut stones</option>
+              </select>
+            </div>
+            <div id="stoneVarietyContainer" class="hidden">
+              <label class="block text-xs font-semibold text-amber-900 mb-1">Stone Variety & Size *</label>
+              <select id="stoneVariety" class="w-full bg-white text-sm px-3 py-2 rounded-lg border border-amber-300 focus:outline-none">
+                <option value="">-- Select Variety --</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-900 mb-1">Length of Stones (in Feet) *</label>
+              <input type="number" step="0.1" min="0.1" id="stonesLength" placeholder="e.g., 200" class="w-full bg-white text-sm px-3 py-2 rounded-lg border border-amber-300 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Quantity Section for Sand & Ballast -->
+          <div id="quantitySection" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">3. Quantity Type *</label>
+              <select id="quantityType" onchange="handleQuantityChange()" class="w-full bg-white text-sm px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none">
+                <option value="">-- Select Tonnes or Wholesale --</option>
+                <option value="Tonnes">Tonnes</option>
+                <option value="Wholesale">Wholesale</option>
+              </select>
+            </div>
+
+            <div id="tonnesContainer" class="hidden bg-emerald-50/70 p-3 rounded-xl border border-emerald-200">
+              <label class="block text-xs font-semibold text-emerald-900 mb-1">Number of Tonnes Sold *</label>
+              <input type="number" step="0.01" min="0.1" id="tonnesValue" placeholder="e.g., 15.5" class="w-full bg-white text-sm px-3.5 py-2 rounded-lg border border-emerald-300 focus:outline-none" />
+            </div>
+          </div>
+
+          <!-- Trips Section for Murram & Red Soil -->
+          <div id="tripsSection" class="hidden bg-orange-50/70 p-3.5 rounded-xl border border-orange-200">
+            <label class="block text-xs font-semibold text-orange-900 mb-1">Number of Trips *</label>
+            <input type="number" min="1" step="1" id="tripsValue" placeholder="e.g., 3" class="w-full bg-white text-sm px-3.5 py-2 rounded-lg border border-orange-300 focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">4. Car Type Used to Ferry *</label>
+            <select id="carType" required onchange="handleCarTypeChange()" class="w-full bg-white text-sm px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none">
+              <option value="">-- Select Vehicle Type --</option>
+              <option value="PICK-UP">PICK-UP</option>
+              <option value="TIPPER">Tipper</option>
+              <option value="FVZ-LONGCHASES">FVZ-LONGCHASES</option>
+              <option value="FSR">FSR</option>
+              <option value="FVZ WITH DRAWBACK">FVZ WITH DRAWBACK</option>
+              <option value="OTHER">OTHER</option>
+            </select>
+          </div>
+
+          <div class="bg-amber-50/70 p-3 rounded-xl border border-amber-200">
+            <label class="block text-xs font-semibold text-amber-900 mb-1">Loading Labour (KES) — deducted from sale total</label>
+            <input type="number" min="0" step="any" id="loadingLabourCost" value="0" oninput="calculateDebt()" placeholder="e.g., 1500" class="w-full bg-white text-sm px-3.5 py-2.5 rounded-lg border border-amber-300 focus:outline-none" />
+            <p class="text-xs text-amber-800 mt-1">This amount will be subtracted from the initial total cost to calculate the final invoice total.</p>
+          </div>
+
+          <div id="carCountContainer" class="hidden bg-blue-50/70 p-3 rounded-xl border border-blue-200">
+            <label id="carCountLabel" class="block text-xs font-semibold text-blue-900 mb-1">Number of Vehicles *</label>
+            <input type="number" min="1" step="1" id="carCount" placeholder="e.g., 2" class="w-full bg-white text-sm px-3.5 py-2 rounded-lg border border-blue-300 focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div><label class="block text-xs font-semibold text-blue-900 mb-1">Vehicle Number Plate (alphanumeric) *</label><input type="text" id="salesVehiclePlate" required maxlength="20" pattern="[A-Za-z0-9 -]{1,20}" placeholder="e.g., KDA 123A" class="w-full bg-white text-sm px-3 py-2 rounded-lg border border-blue-300" /></div>
+            <div><label class="block text-xs font-semibold text-blue-900 mb-1">Vehicle / Driver Phone *</label><input type="tel" id="salesVehiclePhone" required maxlength="15" placeholder="07XXXXXXXX" class="w-full bg-white text-sm px-3 py-2 rounded-lg border border-blue-300" /></div>
+          </div>
+
+          <div id="otherCarContainer" class="hidden bg-purple-50/70 p-3 rounded-xl border border-purple-200">
+            <div class="flex justify-between items-center mb-1">
+              <label class="block text-xs font-semibold text-purple-900">Specify Car Type (Max 12 chars) *</label>
+              <span id="charCounter" class="text-[11px] font-mono text-purple-700">0/12</span>
+            </div>
+            <input type="text" id="otherCarText" maxlength="12" oninput="updateCharCount()" placeholder="e.g., Canter" class="w-full bg-white text-sm px-3.5 py-2 rounded-lg border border-purple-300 focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 pt-1">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Initial Total Cost (KES) *</label>
+              <input type="number" min="1" step="any" id="saleAmount" required oninput="calculateDebt()" placeholder="e.g., 15000" class="w-full bg-white text-sm px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Payment Status *</label>
+              <select id="paymentStatusSelect" required onchange="handlePaymentStatusChange()" class="w-full bg-white text-sm px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none">
+                <option value="Completed">Completed</option>
+                <option value="Partial">Paid Partially</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="partialPaymentContainer" class="hidden bg-yellow-50 p-3.5 rounded-xl border border-yellow-300 space-y-2">
+            <label class="block text-xs font-semibold text-yellow-900 uppercase">Amount Paid So Far (KES) *</label>
+            <input type="number" min="0" step="any" id="amountPaid" placeholder="e.g., 5000" oninput="calculateDebt()" class="w-full bg-white text-sm px-3.5 py-2 rounded-lg border border-yellow-400 focus:outline-none" />
+            <p class="text-xs text-red-700 font-bold">Calculated Debt: <span id="calculatedDebt">KES 0</span></p>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Payment Mode *</label>
+            <select id="paymentMethod" required class="w-full bg-white text-sm px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none">
+              <option value="M-Pesa">M-Pesa</option>
+              <option value="Cash">Cash</option>
+              <option value="Bank">Bank</option>
+            </select>
+          </div>
+
+          <div class="pt-2">
+            <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3.5 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 transition">
+              <i data-lucide="file-check-2" class="w-5 h-5"></i> Save Sales Invoice
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ================= TAB 3: EXPENSE RECORDS & STOCK BALANCE ================= -->
+    <section id="tab-expenses" class="tab-content space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+        <div class="flex justify-between items-center mb-3">
+          <div>
+            <h2 class="text-sm font-bold text-gray-900 uppercase tracking-wider flex items-center gap-1.5">
+              <i data-lucide="layers" class="w-4 h-4 text-emerald-700"></i> Total Quantity Available (Stock)
+            </h2>
+            <p class="text-[11px] text-gray-500">Stock Brought In minus Total Tonnage Sold</p>
+          </div>
+          <span id="totalExpenseBadge" class="text-xs font-bold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-lg">Spent: KES 0</span>
+        </div>
+        <div id="stockAvailabilityGrid" class="grid grid-cols-3 gap-2 text-center"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100">
+        <h2 class="text-lg font-bold text-gray-800 mb-1">Record Material Expense</h2>
+        <p class="text-xs text-gray-500 mb-4">Log incoming material deliveries, tonnage, unloading labour & costs.</p>
+
+        <form id="expenseForm" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Material Brought In *</label>
+            <select id="expMaterial" required onchange="handleExpMaterialChange()" class="w-full bg-white text-sm px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-amber-500 focus:outline-none">
+              <option value="">-- Select Material --</option>
+              <option value="Sand">Sand</option>
+              <option value="Ballast">Ballast</option>
+              <option value="Stones">Stones</option>
+              <option value="Murram">Murram</option>
+              <option value="Red soil">Red soil</option>
+            </select>
+          </div>
+
+          <div id="sandExpenseFields" class="hidden space-y-3 bg-amber-50/80 p-3.5 rounded-xl border border-amber-200">
+            <div>
+              <label class="block text-xs font-semibold text-amber-900 mb-1">Grade of Sand (Specify Grade) *</label>
+              <input type="text" id="sandGrade" placeholder="e.g., Fine Plaster Sand, Coarse River Sand" class="w-full bg-white text-sm px-3 py-2 rounded-lg border border-amber-300 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-amber-900 mb-1">Labour ofloading Cost (KES) *</label>
+              <input type="number" min="0" step="any" id="sandLabourCost" placeholder="e.g., 1500" class="w-full bg-white text-sm px-3 py-2 rounded-lg border border-amber-300 focus:outline-none" />
+            </div>
+          </div>
+
+          <div id="expStonesFields" class="hidden space-y-3 bg-stone-50 p-3.5 rounded-xl border border-stone-200">
+            <div>
+              <label class="block text-xs font-semibold text-stone-900 mb-1">Stone Category *</label>
+              <select id="expStoneCategory" onchange="handleExpStoneCategoryChange()" class="w-full bg-white text-sm px-3 py-2 rounded-lg border border-stone-300">
+                <option value="">-- Choose Category --</option><option value="Foundation stones">Foundation stones</option><option value="Machine cut stones">Machine cut stones</option>
+              </select>
+            </div>
+            <div id="expStoneSizeContainer" class="hidden">
+              <label class="block text-xs font-semibold text-stone-900 mb-1">Stone Size *</label>
+              <select id="expStoneSize" class="w-full bg-white text-sm px-3 py-2 rounded-lg border border-stone-300"></select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-stone-900 mb-1">Length (Feet) *</label>
+              <input type="number" min="0.1" step="0.1" id="expStoneLength" placeholder="Length in feet" class="w-full bg-white text-sm px-3 py-2 rounded-lg border border-stone-300" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">1. Car Type Brought Material *</label>
+            <select id="expCarType" required onchange="handleExpCarTypeChange()" class="w-full bg-white text-sm px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none">
+              <option value="">-- Select Vehicle Type --</option>
+              <option value="PICK-UP">PICK-UP</option>
+              <option value="TIPPER">Tipper</option>
+              <option value="FVZ-LONGCHASES">FVZ-LONGCHASES</option>
+              <option value="FSR">FSR</option>
+              <option value="FVZ WITH DRAWBACK">FVZ WITH DRAWBACK</option>
+              <option value="OTHER">OTHER</option>
+            </select>
+          </div>
+
+          <div id="expOtherCarContainer" class="hidden bg-purple-50/70 p-3 rounded-xl border border-purple-200">
+            <label class="block text-xs font-semibold text-purple-900 mb-1">Specify Car Type (Max 12 chars) *</label>
+            <input type="text" id="expOtherCarText" maxlength="12" placeholder="e.g., Canter" class="w-full bg-white text-sm px-3 py-2 rounded-lg border border-purple-300 focus:outline-none" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">2. Quantity Basis *</label>
+              <select id="expQtyType" required onchange="handleExpQtyTypeChange()" class="w-full bg-white text-sm px-3 py-2.5 rounded-xl border border-gray-300 focus:outline-none">
+                <option value="Wholesale">Wholesale</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Number of Vehicles *</label>
+              <input type="number" min="1" step="1" id="expVehicleCount" required value="1" class="w-full bg-white text-sm px-3 py-2.5 rounded-xl border border-gray-300 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Vehicle Plate Number (max 20 characters) *</label>
+              <input type="text" id="expVehiclePlate" required maxlength="20" pattern="[A-Za-z0-9 -]{1,20}" placeholder="e.g., KDA 123A" class="w-full bg-white text-sm px-3 py-2.5 rounded-xl border border-gray-300 focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Vehicle / Driver Phone Number *</label>
+              <input type="tel" id="expVehiclePhone" required maxlength="15" placeholder="e.g., 07XXXXXXXX" class="w-full bg-white text-sm px-3 py-2.5 rounded-xl border border-gray-300 focus:outline-none" />
+            </div>
+          </div>
+
+          <div id="expTonnageContainer" class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-200">
+            <label class="block text-xs font-semibold text-emerald-900 mb-1">Tonnage of Each Vehicle (Tonnes) *</label>
+            <input type="number" step="0.01" min="0.1" id="expTonnagePerVehicle" required placeholder="e.g., 14.5" class="w-full bg-white text-sm px-3.5 py-2 rounded-lg border border-emerald-300 focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">4. Amount Spent on Material (KES) *</label>
+            <input type="number" min="1" step="any" id="expAmountSpent" required placeholder="e.g., 25000" class="w-full bg-white text-sm px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none" />
+          </div>
+
+          <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-bold py-3.5 px-4 rounded-xl shadow-md flex items-center justify-center gap-2 transition">
+            <i data-lucide="save" class="w-5 h-5"></i> Save Expense Record
+          </button>
+        </form>
+      </div>
+
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+        <div class="flex justify-between items-center mb-3">
+          <h3 class="font-bold text-gray-800 text-sm">Recorded Expenses History</h3>
+          <button onclick="exportExpensesPDF(true)" class="text-xs bg-amber-100 text-amber-900 font-semibold px-2.5 py-1 rounded-lg">Export PDF</button>
+        </div>
+        <div id="expenseHistoryList" class="space-y-2.5">
+          <p class="text-gray-400 text-xs text-center py-4">No expense records yet.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 4: INVENTORY & REPORTS ================= -->
+    <section id="tab-reports" class="tab-content space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+        <div class="flex justify-between items-center mb-4">
+          <div>
+            <h2 class="text-base font-bold text-gray-800">Inventory & Sales Reports</h2>
+            <p class="text-xs text-gray-500">Graphical analysis & custom exports</p>
+          </div>
+          <button onclick="openReportModal()" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1 shadow">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i> Export Report
+          </button>
+        </div>
+
+        <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 rounded-xl p-4 mb-4">
+          <h3 class="text-xs font-bold uppercase text-emerald-900 tracking-wider flex items-center gap-1.5 mb-2">
+            <i data-lucide="sparkles" class="w-4 h-4 text-emerald-600"></i> Smart Business Insights
+          </h3>
+          <div id="insightsContainer" class="text-xs text-emerald-950 space-y-1.5">
+            <p>Analyzing recorded sales data...</p>
+          </div>
+        </div>
+
+        <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 mb-4">
+          <h3 class="text-xs font-bold text-gray-700 uppercase mb-3">Sales Volume by Material</h3>
+          <div class="relative w-full h-52">
+            <canvas id="materialChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-gray-50 p-4 rounded-xl border border-gray-200">
+          <h3 class="text-xs font-bold text-gray-700 uppercase mb-3">Payment Method Breakdown</h3>
+          <div class="relative w-full h-48">
+            <canvas id="paymentChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TAB 5: ALL DATA / LEDGER & DEBT SETTLEMENT ================= -->
+    <section id="tab-ledger" class="tab-content space-y-4">
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-base font-bold text-gray-800">All Collected Data & Invoices</h2>
+            <p class="text-xs text-gray-500">Settle debts, update deliveries & download individual PDFs</p>
+          </div>
+          <div class="flex gap-2">
+            <button onclick="openDataExportModal('csv')" class="bg-gray-100 hover:bg-gray-200 text-gray-800 text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> CSV
+            </button>
+            <button onclick="openDataExportModal('pdf')" class="bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i> PDF
+            </button>
+            <button onclick="setGoogleBridgeUrl()" class="bg-gray-700 hover:bg-gray-800 text-white text-xs font-semibold px-3 py-2 rounded-lg" title="Configure Google Drive and Gmail integration">Google Setup</button>
+            <button onclick="backupNow()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold px-3 py-2 rounded-lg">Backup Now</button>
+            <button onclick="restoreCloudBackup()" class="bg-amber-700 hover:bg-amber-800 text-white text-xs font-semibold px-3 py-2 rounded-lg">Restore</button>
+            <button onclick="exportSalesForDrive()" class="bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1" title="Create a sales CSV for manual upload to Google Drive">
+              <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Drive
+            </button>
+          </div>
+        </div>
+
+        <div class="flex gap-2 mb-3">
+          <input type="text" id="searchInput" onkeyup="renderLedger()" placeholder="Search Sales No, Material, Debt..." class="flex-1 bg-gray-50 text-sm px-3.5 py-2 rounded-xl border border-gray-200 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          <select id="debtFilter" onchange="renderLedger()" class="bg-gray-50 text-xs font-semibold px-2.5 py-2 rounded-xl border border-gray-200 focus:outline-none">
+            <option value="all">All Invoices</option>
+            <option value="debt">With Debt Only</option>
+            <option value="paid">Fully Paid</option>
+          </select>
+        </div>
+
+        <div id="cloudBackupStatus" class="text-[11px] text-gray-500 mb-2" role="status">Cloud backup: configuring…</div>
+        <div class="grid grid-cols-2 gap-2 mb-3"><button id="allDataSalesBtn" onclick="showAllDataPage('sales')" class="bg-emerald-700 text-white rounded-lg py-2 text-xs font-bold">Sales & Invoices</button><button id="allDataExpensesBtn" onclick="showAllDataPage('expenses')" class="bg-gray-100 text-gray-700 rounded-lg py-2 text-xs font-bold">Expenses</button></div>
+        <div id="allDataSalesPage"><div id="fullLedgerList" class="space-y-3"><p class="text-gray-400 text-xs text-center py-6">No records found.</p></div></div>
+        <div id="allDataExpensesPage" class="hidden"><div id="allDataExpenseList" class="space-y-3"></div></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ================= DEBT SETTLEMENT MODAL ================= -->
+  <div id="settleDebtModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-3">
+        <div>
+          <h3 class="font-bold text-gray-900 text-base flex items-center gap-2">
+            <i data-lucide="banknote" class="w-5 h-5 text-red-600"></i> Settle Invoice Debt
+          </h3>
+          <p class="text-xs text-gray-500 font-mono" id="settleModalSalesNo"></p>
+        </div>
+        <button onclick="closeSettleDebtModal()" class="text-gray-400 hover:text-gray-600 font-bold text-xl">×</button>
+      </div>
+
+      <div class="bg-red-50 border border-red-200 rounded-xl p-3 flex justify-between items-center">
+        <span class="text-xs font-semibold text-red-900">Previous Remaining Debt:</span>
+        <span class="text-base font-extrabold text-red-700" id="settleModalPrevDebt">KES 0</span>
+      </div>
+
+      <form id="settleDebtForm" class="space-y-3">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Settlement Type *</label>
+          <select id="settleType" onchange="handleSettleTypeChange()" class="w-full bg-white text-sm px-3.5 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <option value="full">Paid Debt Fully</option>
+            <option value="partial">Paid Partially</option>
+          </select>
+        </div>
+
+        <div id="partialSettleBox" class="hidden bg-yellow-50 p-3.5 rounded-xl border border-yellow-300 space-y-2">
+          <label class="block text-xs font-semibold text-yellow-900 uppercase">Amount Deducted from Previous Debt (KES) *</label>
+          <input type="number" min="1" step="any" id="settleDeductAmount" oninput="updateRemainingDebtPreview()" placeholder="Enter amount paid now" class="w-full bg-white text-sm px-3.5 py-2 rounded-lg border border-yellow-400 focus:outline-none" />
+          <div class="flex justify-between items-center pt-1 text-xs">
+            <span class="text-gray-700 font-medium">New Remaining Debt:</span>
+            <span class="font-extrabold text-red-700" id="newRemainingDebtPreview">KES 0</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Payment Mode for Settlement *</label>
+          <select id="settlePaymentMethod" class="w-full bg-white text-sm px-3.5 py-2.5 rounded-xl border border-gray-300 focus:outline-none">
+            <option value="M-Pesa">M-Pesa</option>
+            <option value="Cash">Cash</option>
+            <option value="Bank">Bank</option>
+          </select>
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button type="button" onclick="closeSettleDebtModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold py-3 rounded-xl text-sm">Cancel</button>
+          <button type="submit" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-xl text-sm shadow">Confirm & Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= FLOATING EXPORT REPORT MODAL ================= -->
+  <div id="reportModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center border-b pb-3">
+        <h3 class="font-bold text-gray-900 text-base flex items-center gap-2">
+          <i data-lucide="file-text" class="w-5 h-5 text-emerald-700"></i> Export Report Options
+        </h3>
+        <button onclick="closeReportModal()" class="text-gray-400 hover:text-gray-600 font-bold text-lg">×</button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Report Scope & Format</label>
+          <select id="reportTypeOption" onchange="handleReportScopeChange()" class="w-full bg-gray-50 border border-gray-300 rounded-xl px-3 py-2.5 focus:outline-none">
+            <option value="full">Full Report (1st sale to last)</option>
+            <option value="summary">Summary / Partial Report</option>
+            <option value="weekly">Weekly Report (Last 7 Days)</option>
+            <option value="monthly">Monthly Report (Last 30 Days)</option>
+            <option value="custom">Custom Date Range</option>
+          </select>
+        </div>
+
+        <div id="customDateContainer" class="hidden grid grid-cols-2 gap-2 bg-gray-50 p-3 rounded-xl border border-gray-200">
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-1">Start Date</label>
+            <input type="date" id="startDate" class="w-full text-xs bg-white border border-gray-300 rounded-lg p-2 focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-semibold text-gray-600 mb-1">End Date</label>
+            <input type="date" id="endDate" class="w-full text-xs bg-white border border-gray-300 rounded-lg p-2 focus:outline-none" />
+          </div>
+        </div>
+
+        <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-200 text-xs text-emerald-900">
+          <p>Exports are generated only after you click Download. Saving records never downloads a file automatically.</p>
+        </div>
+      </div>
+
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeReportModal()" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold py-3 rounded-xl text-sm transition">Cancel</button>
+        <button onclick="executeReportExport()" class="flex-1 bg-emerald-700 hover:bg-emerald-800 text-white font-bold py-3 rounded-xl text-sm transition flex items-center justify-center gap-1.5 shadow">
+          <i data-lucide="download" class="w-4 h-4"></i> Download PDF
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="dataExportModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-xl">
+      <h3 class="font-bold text-lg">Export All Data</h3><p class="text-sm text-gray-500">Choose which records to export.</p>
+      <select id="dataExportScope" class="w-full border rounded-lg p-3"><option value="expenses">Expenses only</option><option value="sales">Fully-paid sales only</option></select>
+      <div class="flex gap-2"><button onclick="closeDataExportModal()" class="flex-1 bg-gray-100 rounded-lg py-2">Cancel</button><button onclick="executeDataExport()" class="flex-1 bg-emerald-700 text-white rounded-lg py-2 font-semibold">Continue</button></div>
+    </div>
+  </div>
+  <div id="invoiceViewModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-3">
+    <div class="bg-white rounded-xl max-w-lg w-full max-h-[90vh] overflow-auto p-4"><div class="flex justify-between items-center mb-3"><h3 class="font-bold">Invoice Preview</h3><button onclick="closeInvoicePreview()" class="text-xl">×</button></div><div id="invoicePreviewContent"></div></div>
+  </div>
+
+  <!-- ================= BOTTOM NAVIGATION (5 TABS) ================= -->
+  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-40 shadow-lg">
+    <div class="max-w-lg mx-auto grid grid-cols-5">
+      <button onclick="switchTab('tab-dashboard')" id="nav-dashboard" class="nav-btn flex flex-col items-center justify-center py-2.5 text-emerald-700 font-semibold">
+        <i data-lucide="layout-dashboard" class="w-4 h-4 mb-0.5"></i>
+        <span class="text-[10px]">Home</span>
+      </button>
+      <button onclick="switchTab('tab-record')" id="nav-record" class="nav-btn flex flex-col items-center justify-center py-2.5 text-gray-500">
+        <i data-lucide="plus-square" class="w-4 h-4 mb-0.5"></i>
+        <span class="text-[10px]">Sales</span>
+      </button>
+      <button onclick="switchTab('tab-expenses')" id="nav-expenses" class="nav-btn flex flex-col items-center justify-center py-2.5 text-gray-500">
+        <i data-lucide="wallet" class="w-4 h-4 mb-0.5"></i>
+        <span class="text-[10px]">Expenses</span>
+      </button>
+      <button onclick="switchTab('tab-reports')" id="nav-reports" class="nav-btn flex flex-col items-center justify-center py-2.5 text-gray-500">
+        <i data-lucide="bar-chart-2" class="w-4 h-4 mb-0.5"></i>
+        <span class="text-[10px]">Reports</span>
+      </button>
+      <button onclick="switchTab('tab-ledger')" id="nav-ledger" class="nav-btn flex flex-col items-center justify-center py-2.5 text-gray-500">
+        <i data-lucide="database" class="w-4 h-4 mb-0.5"></i>
+        <span class="text-[10px]">All Data</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ================= APPLICATION LOGIC ================= -->
+  <script>
+    lucide.createIcons();
+    const STORAGE_KEY = "chanjuz_materials_db";
+    const EXPENSE_STORAGE_KEY = "chanjuz_expenses_db";
+    let materialChartInstance = null;
+    let paymentChartInstance = null;
+    let activeDebtInvoiceNo = null;
+
+    function generateSalesNo() {
+      const records = getRecords();
+      const now = new Date();
+      const datePart = now.getFullYear().toString() +
+        String(now.getMonth() + 1).padStart(2, '0') +
+        String(now.getDate()).padStart(2, '0');
+      const nextNum = String(records.length + 1).padStart(3, '0');
+      document.getElementById("salesNo").value = `CHANJUZ-${datePart}-${nextNum}`;
+    }
+
+    function getRecords() {
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return list.map(r => {
+        if (!r.paymentHistory || !Array.isArray(r.paymentHistory)) {
+          r.paymentHistory = [{ entryId: `${r.salesNo}-PAY-1`, label: "Initial Sale Entry", timestamp: r.timestamp,
+            amountPaid: Number(r.amountPaid ?? r.saleAmount), remainingDebt: Number(r.debtAmt ?? 0), paymentMethod: r.paymentMethod || "M-Pesa" }];
+        }
+        return r;
+      });
+    }
+
+    let cloudSyncQueue = Promise.resolve();
+    let cloudSyncBusy = false;
+    let lastCloudSyncAt = null;
+    function setCloudStatus(message, good) {
+      const el = document.getElementById('cloudBackupStatus');
+      if (el) { el.textContent = message; el.className = 'text-[11px] mb-2 ' + (good ? 'text-emerald-700' : 'text-amber-700'); }
+    }
+    function googleBridgeConfig() {
+      const endpoint = (localStorage.getItem('chanjuz_google_bridge_url') || '').trim();
+      const token = (localStorage.getItem('chanjuz_google_bridge_token') || '').trim();
+      if (!endpoint || !token) return null;
+      return { endpoint, token };
+    }
+    async function cloudRequest(action, payload) {
+      const cfg = googleBridgeConfig();
+      if (!cfg) throw new Error('Google Setup is incomplete. Enter the Apps Script URL and shared token.');
+      const response = await fetch(cfg.endpoint, { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'},
+        body: JSON.stringify(Object.assign({ action, token: cfg.token }, payload || {})) });
+      const result = await response.json();
+      if (!response.ok || !result.success) throw new Error(result.message || 'Google backup request failed.');
+      return result;
+    }
+    function diffByKey(before, after, key) {
+      const oldMap = new Map((before || []).map(x => [String(x[key]), x]));
+      const newMap = new Map((after || []).map(x => [String(x[key]), x]));
+      const upserts = [];
+      newMap.forEach((value, id) => { if (!oldMap.has(id) || JSON.stringify(oldMap.get(id)) !== JSON.stringify(value)) upserts.push(value); });
+      const deletes = [...oldMap.keys()].filter(id => !newMap.has(id));
+      return { upserts, deletes };
+    }
+    function queueCloudDelta(delta) {
+      cloudSyncQueue = cloudSyncQueue.then(async () => {
+        cloudSyncBusy = true;
+        try {
+          await cloudRequest('syncDelta', delta);
+          lastCloudSyncAt = new Date();
+          setCloudStatus('Cloud sync active • last saved ' + lastCloudSyncAt.toLocaleString(), true);
+        } catch (err) {
+          setCloudStatus('Cloud sync pending/error: ' + err.message, false);
+          console.warn('Chanjuz cloud sync:', err);
+        } finally { cloudSyncBusy = false; }
+      });
+      return cloudSyncQueue;
+    }
+    function saveRecords(records) {
+      const before = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      const diff = diffByKey(before, records, 'salesNo');
+      if (diff.upserts.length || diff.deletes.length) queueCloudDelta({ salesUpserts:diff.upserts, salesDeletes:diff.deletes });
+    }
+    function getExpenses() { return JSON.parse(localStorage.getItem(EXPENSE_STORAGE_KEY) || '[]'); }
+    function saveExpenses(expenses) {
+      const before = JSON.parse(localStorage.getItem(EXPENSE_STORAGE_KEY) || '[]');
+      localStorage.setItem(EXPENSE_STORAGE_KEY, JSON.stringify(expenses));
+      const diff = diffByKey(before, expenses, 'id');
+      if (diff.upserts.length || diff.deletes.length) queueCloudDelta({ expenseUpserts:diff.upserts, expenseDeletes:diff.deletes });
+    }
+    async function pullCloudData(showMessage) {
+      const result = await cloudRequest('loadData');
+      const sales = Array.isArray(result.data && result.data.sales) ? result.data.sales : [];
+      const expenses = Array.isArray(result.data && result.data.expenses) ? result.data.expenses : [];
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(sales));
+      localStorage.setItem(EXPENSE_STORAGE_KEY, JSON.stringify(expenses));
+      lastCloudSyncAt = new Date();
+      if (showMessage) setCloudStatus('Restored/synced from Google Drive • ' + lastCloudSyncAt.toLocaleString(), true);
+      return { sales, expenses };
+    }
+    async function initializeCloudSync() {
+      if (!googleBridgeConfig()) { setCloudStatus('Cloud backup not connected. Use Google Setup to connect.'); return; }
+      try {
+        const localSales = getRecords(), localExpenses = getExpenses();
+        const cloud = await cloudRequest('loadData');
+        const remoteSales = cloud.data && Array.isArray(cloud.data.sales) ? cloud.data.sales : [];
+        const remoteExpenses = cloud.data && Array.isArray(cloud.data.expenses) ? cloud.data.expenses : [];
+        if (!remoteSales.length && !remoteExpenses.length && (localSales.length || localExpenses.length)) {
+          await cloudRequest('syncDelta', { salesUpserts:localSales, expenseUpserts:localExpenses });
+        } else {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(remoteSales));
+          localStorage.setItem(EXPENSE_STORAGE_KEY, JSON.stringify(remoteExpenses));
+        }
+        setCloudStatus('Connected • automatic sync enabled • ' + new Date().toLocaleString(), true);
+        refreshUI();
+      } catch (err) { setCloudStatus('Cloud connection failed: ' + err.message, false); }
+    }
+    window.backupNow = async function() {
+      try {
+        await cloudSyncQueue;
+        const result = await cloudRequest('backupNow');
+        setCloudStatus('Backup created successfully • ' + new Date().toLocaleString(), true);
+        alert(result.message || 'Chanjuz backup completed in Google Drive.');
+      } catch (err) { alert('Backup failed: ' + err.message); setCloudStatus('Backup failed: ' + err.message, false); }
+    };
+    window.restoreCloudBackup = async function() {
+      try {
+        await cloudSyncQueue;
+        const result = await cloudRequest('listBackups');
+        const backups = result.backups || [];
+        if (!backups.length) return alert('No dated Chanjuz backups were found in Google Drive yet.');
+        const choices = backups.map((b,i) => (i+1)+'. '+b.name).join('\n');
+        const answer = prompt('Choose the backup number to restore. This replaces the central records for all devices.\n\n'+choices, '1');
+        if (answer === null) return;
+        const index = Number(answer)-1;
+        if (!Number.isInteger(index) || index < 0 || index >= backups.length) return alert('Invalid backup number.');
+        if (!confirm('Restore '+backups[index].name+'? This will replace central records and update every connected device. A safety copy of the current database will be created first.')) return;
+        const restored = await cloudRequest('restoreBackup', { fileId: backups[index].id });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(restored.data.sales || []));
+        localStorage.setItem(EXPENSE_STORAGE_KEY, JSON.stringify(restored.data.expenses || []));
+        refreshUI(); renderExpensesAndStock(); renderLedger(); renderAllDataExpenses();
+        setCloudStatus('Backup restored • '+new Date().toLocaleString(), true);
+        alert('Backup restored successfully. Other connected devices will receive the restored records on their next sync.');
+      } catch (err) { alert('Restore failed: ' + err.message); }
+    };
+    window.setGoogleBridgeUrl = function() {
+      const u = prompt('Paste your deployed Google Apps Script Web App URL ending in /exec:', localStorage.getItem('chanjuz_google_bridge_url') || '');
+      if (u === null) return;
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.*\/exec$/.test(u.trim())) return alert('Please enter a valid Apps Script Web App URL ending /exec.');
+      const t = prompt('Enter the exact shared token configured in Code.gs:', localStorage.getItem('chanjuz_google_bridge_token') || '');
+      if (t === null || !t.trim()) return alert('A shared token is required.');
+      localStorage.setItem('chanjuz_google_bridge_url', u.trim());
+      localStorage.setItem('chanjuz_google_bridge_token', t.trim());
+      initializeCloudSync();
+    };
+
+    window.switchTab = function(tabId) {
+      document.querySelectorAll(".tab-content").forEach(el => el.classList.remove("active"));
+      document.getElementById(tabId).classList.add("active");
+
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        btn.classList.remove("text-emerald-700", "font-semibold");
+        btn.classList.add("text-gray-500");
+      });
+
+      const navMap = {
+        "tab-dashboard": "nav-dashboard",
+        "tab-record": "nav-record",
+        "tab-expenses": "nav-expenses",
+        "tab-reports": "nav-reports",
+        "tab-ledger": "nav-ledger"
+      };
+      const activeNav = document.getElementById(navMap[tabId]);
+      if (activeNav) {
+        activeNav.classList.remove("text-gray-500");
+        activeNav.classList.add("text-emerald-700", "font-semibold");
+      }
+
+      if (tabId === "tab-record") generateSalesNo();
+      if (tabId === "tab-expenses") renderExpensesAndStock();
+      if (tabId === "tab-ledger") { showAllDataPage("sales"); renderLedger(); renderAllDataExpenses(); }
+      if (tabId === "tab-reports") renderChartsAndInsights();
+      refreshUI();
+    };
+
+    /* ================= DEBT SETTLEMENT LOGIC ================= */
+    window.openSettleDebtModal = function(salesNo) {
+      const records = getRecords();
+      const rec = records.find(r => r.salesNo === salesNo);
+      if (!rec) return;
+
+      activeDebtInvoiceNo = salesNo;
+      document.getElementById("settleModalSalesNo").textContent = `${rec.salesNo} • ${rec.itemSold}`;
+      document.getElementById("settleModalPrevDebt").textContent = `KES ${Number(rec.debtAmt).toLocaleString()}`;
+      document.getElementById("settleType").value = "full";
+      document.getElementById("settleDeductAmount").value = "";
+      document.getElementById("settleDeductAmount").max = rec.debtAmt;
+      handleSettleTypeChange();
+      document.getElementById("settleDebtModal").classList.remove("hidden");
+    };
+
+    window.closeSettleDebtModal = function() {
+      activeDebtInvoiceNo = null;
+      document.getElementById("settleDebtModal").classList.add("hidden");
+    };
+
+    window.handleSettleTypeChange = function() {
+      const type = document.getElementById("settleType").value;
+      const box = document.getElementById("partialSettleBox");
+      const input = document.getElementById("settleDeductAmount");
+
+      if (type === "partial") {
+        box.classList.remove("hidden");
+        input.required = true;
+        updateRemainingDebtPreview();
+      } else {
+        box.classList.add("hidden");
+        input.required = false;
+        input.value = "";
+      }
+    };
+
+    window.updateRemainingDebtPreview = function() {
+      if (!activeDebtInvoiceNo) return;
+      const rec = getRecords().find(r => r.salesNo === activeDebtInvoiceNo);
+      if (!rec) return;
+
+      const prevDebt = Number(rec.debtAmt) || 0;
+      const deducted = parseFloat(document.getElementById("settleDeductAmount").value) || 0;
+      const remaining = Math.max(0, prevDebt - deducted);
+      document.getElementById("newRemainingDebtPreview").textContent = `KES ${remaining.toLocaleString()}`;
+    };
+
+    document.getElementById("settleDebtForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      if (!activeDebtInvoiceNo) return;
+
+      const records = getRecords();
+      const rec = records.find(r => r.salesNo === activeDebtInvoiceNo);
+      if (!rec) return;
+
+      const prevDebt = Number(rec.debtAmt) || 0;
+      const settleType = document.getElementById("settleType").value;
+      const settleMethod = document.getElementById("settlePaymentMethod").value;
+
+      let amountDeducted = 0;
+      if (settleType === "full") {
+        amountDeducted = prevDebt;
+      } else {
+        amountDeducted = parseFloat(document.getElementById("settleDeductAmount").value) || 0;
+        if (amountDeducted <= 0 || amountDeducted > prevDebt) {
+          alert(`Please enter a valid amount between KES 1 and KES ${prevDebt.toLocaleString()}.`);
+          return;
+        }
+      }
+
+      const newRemainingDebt = Math.max(0, prevDebt - amountDeducted);
+      const newTimestamp = new Date().toLocaleString("en-KE", {
+        year: "numeric", month: "short", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
+
+      // Update totals on the invoice
+      rec.amountPaid = (Number(rec.amountPaid) || 0) + amountDeducted;
+      rec.debtAmt = newRemainingDebt;
+      rec.paymentStatus = newRemainingDebt === 0 ? "Completed" : "Partial";
+      rec.lastUpdatedTimestamp = newTimestamp;
+
+      // Append new record entry to the invoice's paymentHistory
+      const entryNum = rec.paymentHistory.length + 1;
+      rec.paymentHistory.push({
+        entryId: `${rec.salesNo}-PAY-${entryNum}`,
+        label: newRemainingDebt === 0 ? `Debt Settlement #${entryNum - 1} (Cleared)` : `Partial Debt Payment #${entryNum - 1}`,
+        timestamp: newTimestamp,
+        amountPaid: amountDeducted,
+        previousDebt: prevDebt,
+        remainingDebt: newRemainingDebt,
+        paymentMethod: settleMethod
+      });
+
+      saveRecords(records);
+      closeSettleDebtModal();
+      triggerFlowerShower();
+      refreshUI();
+    });
+
+    // Download PDF for a specific individual record entry inside an invoice
+    window.downloadIndividualEntryPDF = function(salesNo, entryIndex) {
+      const rec = getRecords().find(r => r.salesNo === salesNo);
+      if (!rec || !rec.paymentHistory[entryIndex]) return;
+
+      const entry = rec.paymentHistory[entryIndex];
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      doc.setFillColor(4, 120, 87);
+      doc.rect(0, 0, 210, 32, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(16);
+      doc.setFont("helvetica", "bold");
+      doc.text("CHANJUZ RAW MATERIAL INVESTMENT", 14, 15);
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Receipt Ref: ${entry.entryId}`, 14, 23);
+      doc.text(`Recorded At: ${entry.timestamp}`, 115, 23);
+
+      const rows = [
+        ["Invoice Number", rec.salesNo],
+        ["Transaction Entry", entry.label],
+        ["Entry Timestamp", entry.timestamp],
+        ["Material Sold", rec.itemSold],
+        ["Total Invoice Value", `KES ${Number(rec.saleAmount).toLocaleString()}`],
+        ["Payment Mode", entry.paymentMethod],
+        ["Amount Paid in This Entry", `KES ${Number(entry.amountPaid).toLocaleString()}`],
+        ["Remaining Debt After Entry", `KES ${Number(entry.remainingDebt).toLocaleString()}`],
+        ["Current Invoice Status", rec.debtAmt === 0 ? "Fully Paid (Completed)" : `Partial (Balance: KES ${Number(rec.debtAmt).toLocaleString()})`]
+      ];
+
+      doc.autoTable({
+        startY: 40,
+        head: [["Receipt Field", "Details"]],
+        body: rows,
+        theme: "grid",
+        headStyles: { fillColor: [4, 120, 87] }
+      });
+
+      doc.save(`${entry.entryId}.pdf`);
+    };
+
+    // Full Invoice Statement PDF (Includes Material Details + All Former & New Payment Entries)
+    window.generateSingleSalePDF = function(record) {
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.setFillColor(4, 120, 87);
+      doc.rect(0, 0, 210, 32, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(16);
+      doc.setFont("helvetica", "bold");
+      doc.text("CHANJUZ RAW MATERIAL INVESTMENT", 14, 15);
+      doc.setFontSize(10);
+      doc.setFont("helvetica", "normal");
+      doc.text(`Full Invoice Statement: ${record.salesNo}`, 14, 23);
+      doc.text(`Date: ${record.timestamp}`, 115, 23);
+
+      const rows = [
+        ["Sales Number", record.salesNo],
+        ["Initial Timestamp", record.timestamp],
+        ["Material Sold", record.itemSold]
+      ];
+
+      if (record.itemSold === "Stones") {
+        rows.push(["Stone Category & Variety", `${record.stoneCategory} (${record.stoneVariety})`]);
+        rows.push(["Length in Feet", `${record.stonesLength} ft`]);
+      } else if (record.itemSold === "Murram" || record.itemSold === "Red soil") {
+        rows.push(["Trips", `${record.tripsValue} Trips`]);
+      } else {
+        rows.push(["Quantity", record.quantityType === "Tonnes" ? `${record.tonnesValue} Tonnes` : "Wholesale"]);
+      }
+
+      rows.push(
+        ["Vehicle Used", record.carType === "OTHER" ? `OTHER (${record.otherCarText})` : `${record.carType} (${record.carCount || 1})`],
+        ["Vehicle Number Plate", record.vehiclePlate || "-"],
+        ["Vehicle / Driver Phone", record.vehiclePhone || "-"],
+        ["Delivery Status", record.deliveryStatus || "Dispatched"],
+        ["Initial Total Cost", `KES ${Number(record.initialSaleAmount ?? (Number(record.saleAmount||0)+Number(record.loadingLabourCost||0))).toLocaleString()}`],
+        ["Less: Loading Labour", `KES ${Number(record.loadingLabourCost||0).toLocaleString()}`],
+        ["Final Total Cost / Invoice Amount", `KES ${Number(record.saleAmount).toLocaleString()}`],
+        ["Total Paid to Date", `KES ${Number(record.amountPaid).toLocaleString()}`],
+        ["Current Remaining Debt", `KES ${Number(record.debtAmt).toLocaleString()}`]
+      );
+
+      doc.autoTable({
+        startY: 38,
+        head: [["Invoice Summary", "Recorded Value"]],
+        body: rows,
+        theme: "grid",
+        headStyles: { fillColor: [4, 120, 87] }
+      });
+
+      // Payment History Table (Former & New Records)
+      if (record.paymentHistory && record.paymentHistory.length > 0) {
+        const payRows = record.paymentHistory.map(p => [
+          p.entryId,
+          p.label,
+          p.timestamp,
+          p.paymentMethod,
+          `KES ${Number(p.amountPaid).toLocaleString()}`,
+          `KES ${Number(p.remainingDebt).toLocaleString()}`
+        ]);
+
+        doc.autoTable({
+          startY: doc.lastAutoTable.finalY + 10,
+          head: [["Ref ID", "Entry Type", "Timestamp", "Mode", "Paid", "Remaining Debt"]],
+          body: payRows,
+          theme: "striped",
+          headStyles: { fillColor: [30, 64, 175] },
+          styles: { fontSize: 8.5 }
+        });
+      }
+
+      doc.save(`${record.salesNo}_Statement.pdf`);
+      return doc;
+    };
+
+    /* ================= EXPENSE TAB HANDLERS ================= */
+    window.handleExpMaterialChange = function() {
+      const mat = document.getElementById("expMaterial").value;
+      const sandFields = document.getElementById("sandExpenseFields");
+      const gradeInput = document.getElementById("sandGrade");
+      const labourInput = document.getElementById("sandLabourCost");
+      const stonesBox = document.getElementById("expStonesFields");
+      const stoneCategory = document.getElementById("expStoneCategory");
+      const stoneSize = document.getElementById("expStoneSize");
+      const stoneLength = document.getElementById("expStoneLength");
+      stonesBox.classList.toggle("hidden", mat !== "Stones");
+      const expTonnageBox = document.getElementById("expTonnageContainer");
+      const expTonnageInput = document.getElementById("expTonnagePerVehicle");
+      expTonnageBox.classList.toggle("hidden", mat === "Stones");
+      expTonnageInput.required = mat !== "Stones";
+      if (mat === "Stones") expTonnageInput.value = "";
+      stoneCategory.required = mat === "Stones"; stoneSize.required = mat === "Stones"; stoneLength.required = mat === "Stones";
+
+      if (mat === "Sand") {
+        sandFields.classList.remove("hidden");
+        gradeInput.required = true;
+        labourInput.required = true;
+      } else {
+        sandFields.classList.add("hidden");
+        gradeInput.required = false;
+        labourInput.required = false;
+        gradeInput.value = "";
+        labourInput.value = "";
+      }
+    };
+
+    window.handleExpCarTypeChange = function() {
+      const car = document.getElementById("expCarType").value;
+      const otherBox = document.getElementById("expOtherCarContainer");
+      const otherInput = document.getElementById("expOtherCarText");
+      if (car === "OTHER") {
+        otherBox.classList.remove("hidden");
+        otherInput.required = true;
+      } else {
+        otherBox.classList.add("hidden");
+        otherInput.required = false;
+        otherInput.value = "";
+      }
+    };
+
+    window.handleExpQtyTypeChange = function() {
+      const qtyType = document.getElementById("expQtyType").value;
+      const tonBox = document.getElementById("expTonnageContainer");
+      const tonInput = document.getElementById("expTonnagePerVehicle");
+      if (qtyType === "Tonnage") {
+        tonBox.classList.remove("hidden");
+        tonInput.required = true;
+      } else {
+        tonBox.classList.add("hidden");
+        tonInput.required = false;
+        tonInput.value = "";
+      }
+    };
+
+    document.getElementById("expenseForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const expPlate = document.getElementById("expVehiclePlate").value.trim();
+      const expPhone = document.getElementById("expVehiclePhone").value.trim();
+      if (!expPlate || !expPhone) { alert("Vehicle plate number and driver phone number are required before saving an expense."); return; }
+      if (!/^[A-Za-z0-9 -]{1,20}$/.test(expPlate)) { alert("Enter a valid vehicle plate number using letters and numbers only."); return; }
+      const now = new Date();
+      const timestamp = now.toLocaleString("en-KE", {
+        year: "numeric", month: "short", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
+
+      const material = document.getElementById("expMaterial").value;
+      const carType = document.getElementById("expCarType").value;
+      const otherCar = document.getElementById("expOtherCarText").value.trim();
+      const qtyType = document.getElementById("expQtyType").value;
+      const vehicleCount = parseInt(document.getElementById("expVehicleCount").value) || 1;
+      const tonnagePerVehicle = qtyType === "Tonnage" ? (parseFloat(document.getElementById("expTonnagePerVehicle").value) || 0) : 0;
+      const totalTonnesIn = qtyType === "Tonnage" ? (tonnagePerVehicle * vehicleCount) : 0;
+
+      const materialCost = parseFloat(document.getElementById("expAmountSpent").value) || 0;
+      const sandLabourCost = material === "Sand" ? (parseFloat(document.getElementById("sandLabourCost").value) || 0) : 0;
+      const sandGrade = material === "Sand" ? document.getElementById("sandGrade").value.trim() : null;
+
+      const expenseObj = {
+        id: `EXP-${Date.now()}`,
+        timestamp: timestamp,
+        material: material,
+        sandGrade: sandGrade,
+        sandLabourCost: sandLabourCost,
+        stoneCategory: material === "Stones" ? document.getElementById("expStoneCategory").value : null,
+        stoneSize: material === "Stones" ? document.getElementById("expStoneSize").value : null,
+        stoneLength: material === "Stones" ? document.getElementById("expStoneLength").value : null,
+        vehiclePlate: document.getElementById("expVehiclePlate").value.trim(),
+        vehiclePhone: document.getElementById("expVehiclePhone").value.trim(),
+        carType: carType === "OTHER" ? `OTHER (${otherCar})` : carType,
+        qtyType: qtyType,
+        vehicleCount: vehicleCount,
+        tonnagePerVehicle: material === "Stones" ? 0 : tonnagePerVehicle,
+        totalTonnesIn: material === "Stones" ? 0 : totalTonnesIn,
+        materialCost: materialCost,
+        totalSpent: materialCost + sandLabourCost
+      };
+
+      const expenses = getExpenses();
+      const editingId = document.getElementById("expenseForm").dataset.editId;
+      if (editingId) {
+        const existingIndex = expenses.findIndex(x => x.id === editingId);
+        if (existingIndex < 0) return alert("Expense record not found. Please refresh and try again.");
+        expenseObj.id = editingId;
+        expenses[existingIndex] = expenseObj;
+        delete document.getElementById("expenseForm").dataset.editId;
+        document.querySelector('#expenseForm button[type="submit"]').textContent = "Save Expense Record";
+      } else expenses.unshift(expenseObj);
+      saveExpenses(expenses);
+      renderAllDataExpenses();
+
+      this.reset();
+      handleExpMaterialChange();
+      handleExpCarTypeChange();
+      handleExpQtyTypeChange();
+      renderExpensesAndStock();
+      refreshUI();
+      alert(editingId ? "Expense updated successfully. Related stock totals have been recalculated." : "Expense record saved and stock updated!");
+    });
+
+    window.handleExpStoneCategoryChange = function() {
+      const cat = document.getElementById("expStoneCategory").value;
+      const box = document.getElementById("expStoneSizeContainer");
+      const size = document.getElementById("expStoneSize");
+      size.innerHTML = '<option value="">-- Select Size --</option>';
+      if (!cat) { box.classList.add("hidden"); size.required = false; return; }
+      box.classList.remove("hidden"); size.required = true;
+      (cat === "Foundation stones" ? ["9*9", "6*9"] : ["6*9", "9*9", "4*9"]).forEach(v => size.add(new Option(v, v)));
+    };
+    window.editExpense = function(id) {
+      const e = getExpenses().find(x => x.id === id); if (!e) return;
+      const form = document.getElementById("expenseForm");
+      form.dataset.editId = id;
+      document.getElementById("expMaterial").value = e.material || ""; handleExpMaterialChange();
+      document.getElementById("sandGrade").value = e.sandGrade || "";
+      document.getElementById("sandLabourCost").value = e.sandLabourCost || "";
+      document.getElementById("expStoneCategory").value = e.stoneCategory || ""; handleExpStoneCategoryChange();
+      document.getElementById("expStoneSize").value = e.stoneSize || "";
+      document.getElementById("expStoneLength").value = e.stoneLength || "";
+      document.getElementById("expCarType").value = (e.carType || "").startsWith("OTHER") ? "OTHER" : (e.carType === "TATA-TIPA" ? "TIPPER" : e.carType);
+      document.getElementById("expOtherCarText").value = (e.carType || "").replace(/^OTHER \(?(.*)\)?$/, "$1"); handleExpCarTypeChange();
+      document.getElementById("expQtyType").value = "Wholesale"; handleExpQtyTypeChange();
+      document.getElementById("expVehicleCount").value = e.vehicleCount || 1;
+      document.getElementById("expVehiclePlate").value = e.vehiclePlate || "";
+      document.getElementById("expVehiclePhone").value = e.vehiclePhone || "";
+      document.getElementById("expTonnagePerVehicle").value = e.tonnagePerVehicle || "";
+      document.getElementById("expAmountSpent").value = e.materialCost || "";
+      form.querySelector('button[type="submit"]').textContent = "Update Expense Record";
+      form.scrollIntoView({behavior:"smooth", block:"start"});
+    };
+    window.deleteExpense = function(id) {
+      if (!confirm("Delete this expense record? This will recalculate stock and totals throughout the system.")) return;
+      saveExpenses(getExpenses().filter(x => x.id !== id)); renderExpensesAndStock(); renderAllDataExpenses(); refreshUI();
+    };
+
+    window.renderExpensesAndStock = function() {
+      const expenses = getExpenses();
+      const sales = getRecords();
+      const materials = ["Sand", "Ballast", "Stones", "Murram", "Red soil"];
+
+      const stockGrid = document.getElementById("stockAvailabilityGrid");
+      stockGrid.innerHTML = materials.map(mat => {
+        const tonnesIn = expenses
+          .filter(e => e.material === mat && e.qtyType === "Tonnage")
+          .reduce((sum, e) => sum + (Number(e.totalTonnesIn) || 0), 0);
+
+        const tonnesSold = sales
+          .filter(s => s.itemSold === mat && s.quantityType === "Tonnes")
+          .reduce((sum, s) => sum + (Number(s.tonnesValue) || 0), 0);
+
+        const remainder = tonnesIn - tonnesSold;
+        const badgeColor = remainder > 0 ? "text-emerald-700" : (remainder < 0 ? "text-red-600" : "text-gray-700");
+
+        return `
+          <div class="bg-gray-50 p-2.5 rounded-xl border border-gray-200">
+            <p class="text-[11px] font-bold text-gray-700">${mat}</p>
+            <p class="text-xs font-extrabold ${badgeColor} mt-0.5">${remainder.toFixed(1)} T</p>
+            <p class="text-[9px] text-gray-400">In: ${tonnesIn.toFixed(1)} | Sold: ${tonnesSold.toFixed(1)}</p>
+          </div>
+        `;
+      }).join("");
+
+      const totalSpentAll = expenses.reduce((sum, e) => sum + (Number(e.totalSpent) || 0), 0);
+      document.getElementById("totalExpenseBadge").textContent = `Spent: KES ${totalSpentAll.toLocaleString()}`;
+
+      const listContainer = document.getElementById("expenseHistoryList");
+      if (expenses.length === 0) {
+        listContainer.innerHTML = `<p class="text-gray-400 text-xs text-center py-4">No expense records yet.</p>`;
+        return;
+      }
+
+      listContainer.innerHTML = expenses.map(e => {
+        const qtyDesc = e.qtyType === "Tonnage"
+          ? `${e.tonnagePerVehicle}T × ${e.vehicleCount} vehicles = ${e.totalTonnesIn}T`
+          : `Wholesale (${e.vehicleCount} vehicles)`;
+        const sandExtra = e.material === "Sand"
+          ? `<p class="text-[11px] text-amber-800 font-medium">Grade: ${e.sandGrade} • Unloading Labour: KES ${Number(e.sandLabourCost).toLocaleString()}</p>`
+          : "";
+
+        return `
+          <div class="p-3 bg-gray-50 rounded-xl border border-gray-200 space-y-1">
+            <div class="flex justify-between items-start">
+              <span class="font-bold text-xs text-gray-900">${e.material} • ${e.carType}</span>
+              <span class="font-bold text-xs text-amber-700">KES ${Number(e.totalSpent).toLocaleString()}</span>
+            </div>
+            <p class="text-[11px] text-gray-600">${qtyDesc}</p>
+            ${sandExtra}
+            <p class="text-[10px] text-gray-400 pt-0.5">${e.timestamp}</p>
+            <div class="flex flex-wrap gap-2 pt-2"><button type="button" onclick="editExpense('${e.id}')" class="text-xs px-3 py-1 rounded-md bg-blue-50 text-blue-700 border border-blue-200">Edit</button><button type="button" onclick="deleteExpense('${e.id}')" class="text-xs px-3 py-1 rounded-md bg-red-50 text-red-700 border border-red-200">Delete</button><button type="button" onclick="downloadExpensePDF('${e.id}')" class="text-xs px-3 py-1 rounded-md bg-amber-50 text-amber-800 border border-amber-200">PDF</button><button type="button" onclick="emailExpenseRecord('${e.id}')" class="text-xs px-3 py-1 rounded-md bg-sky-50 text-sky-800 border border-sky-200">Email</button><button type="button" onclick="sendRecordToDrive('expenses','${e.id}')" class="text-xs px-3 py-1 rounded-md bg-violet-50 text-violet-800 border border-violet-200">Drive</button></div>
+          </div>
+        `;
+      }).join("");
+    };
+
+    window.exportExpensesPDF = function(perRecordPages = false) {
+      const expenses = getExpenses();
+      if (!expenses.length) return alert("No expenses recorded to export.");
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF("landscape");
+      if (perRecordPages) {
+        expenses.forEach((e, index) => {
+          if (index) doc.addPage();
+          doc.setFillColor(180, 83, 9); doc.rect(0, 0, 297, 28, "F"); doc.setTextColor(255,255,255); doc.setFontSize(14); doc.text("CHANJUZ RAW MATERIAL INVESTMENT — EXPENSE RECORD",14,17);
+          doc.autoTable({startY:34, head:[["Field","Recorded Details"]], body:[["Expense Ref",e.id],["Date",e.timestamp],["Material",e.material],["Stone category / size",`${e.stoneCategory||"-"} / ${e.stoneSize||"-"}`],["Stone length",e.stoneLength?`${e.stoneLength} ft`:"-"],["Sand grade",e.sandGrade||"-"],["Vehicle type",e.carType||"-"],["Plate number",e.vehiclePlate||"-"],["Phone",e.vehiclePhone||"-"],["Quantity basis",e.qtyType||"-"],["Vehicle count",e.vehicleCount||"-"],["Tonnage per vehicle",e.tonnagePerVehicle||"-"],["Material cost",`KES ${Number(e.materialCost||0).toLocaleString()}`],["Labour ofloading cost",`KES ${Number(e.sandLabourCost||0).toLocaleString()}`],["Total spent",`KES ${Number(e.totalSpent||0).toLocaleString()}`]],theme:"grid",headStyles:{fillColor:[180,83,9]}});
+        }); doc.save(`Chanjuz_Expenses_Records_${Date.now()}.pdf`); return;
+      }
+      doc.setFillColor(180, 83, 9);
+      doc.rect(0, 0, 297, 28, "F");
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(14);
+      doc.text("CHANJUZ RAW MATERIAL INVESTMENT — EXPENSE & STOCK REPORT", 14, 17);
+
+      const body = expenses.map(e => [
+        e.timestamp,
+        e.material,
+        e.sandGrade || "-",
+        e.carType,
+        e.qtyType === "Tonnage" ? `${e.totalTonnesIn} T (${e.vehicleCount} veh)` : `Wholesale (${e.vehicleCount} veh)`,
+        `KES ${Number(e.materialCost).toLocaleString()}`,
+        `KES ${Number(e.sandLabourCost || 0).toLocaleString()}`,
+        `KES ${Number(e.totalSpent).toLocaleString()}`
+      ]);
+
+      doc.autoTable({
+        startY: 34,
+        head: [["Timestamp", "Material", "Sand Grade", "Vehicle", "Quantity", "Material Cost", "Unloading Labour", "Total Spent"]],
+        body: body,
+        headStyles: { fillColor: [180, 83, 9] }
+      });
+
+      doc.save(`Chanjuz_Expenses_Report_${Date.now()}.pdf`);
+    };
+
+    /* ================= SALES FORM HANDLERS ================= */
+    window.handleItemChange = function() {
+      const val = document.getElementById("itemSold").value;
+      const stonesCatContainer = document.getElementById("stonesCategoryContainer");
+      const stoneCatSelect = document.getElementById("stoneCategory");
+      const stonesLengthInput = document.getElementById("stonesLength");
+      
+      const quantitySection = document.getElementById("quantitySection");
+      const quantitySelect = document.getElementById("quantityType");
+
+      const tripsSection = document.getElementById("tripsSection");
+      const tripsInput = document.getElementById("tripsValue");
+
+      const carTypeSelect = document.getElementById("carType");
+
+      stonesCatContainer.classList.add("hidden");
+      stoneCatSelect.required = false;
+      stonesLengthInput.required = false;
+      quantitySection.classList.add("hidden");
+      quantitySelect.required = false;
+      tripsSection.classList.add("hidden");
+      tripsInput.required = false;
+
+      carTypeSelect.disabled = false;
+      carTypeSelect.classList.remove("bg-gray-100", "cursor-not-allowed");
+
+      if (val === "Stones") {
+        stonesCatContainer.classList.remove("hidden");
+        stoneCatSelect.required = true;
+        stonesLengthInput.required = true;
+      } else if (val === "Murram" || val === "Red soil") {
+        tripsSection.classList.remove("hidden");
+        tripsInput.required = true;
+        carTypeSelect.value = "TIPPER";
+        carTypeSelect.disabled = true;
+        carTypeSelect.classList.add("bg-gray-100", "cursor-not-allowed");
+        handleCarTypeChange();
+      } else if (val === "Sand" || val === "Ballast") {
+        quantitySection.classList.remove("hidden");
+        quantitySelect.required = true;
+      }
+    };
+
+    window.handleStoneCategoryChange = function() {
+      const category = document.getElementById("stoneCategory").value;
+      const varietyContainer = document.getElementById("stoneVarietyContainer");
+      const varietySelect = document.getElementById("stoneVariety");
+      
+      varietySelect.innerHTML = '<option value="">-- Select Variety --</option>';
+      if (!category) {
+        varietyContainer.classList.add("hidden");
+        varietySelect.required = false;
+        return;
+      }
+
+      varietyContainer.classList.remove("hidden");
+      varietySelect.required = true;
+
+      let options = category === "Foundation stones" ? ["9*9", "6*9"] : ["9*9", "6*9", "4*9"];
+      options.forEach(opt => {
+        const el = document.createElement("option");
+        el.value = opt;
+        el.textContent = opt;
+        varietySelect.appendChild(el);
+      });
+    };
+
+    window.handleQuantityChange = function() {
+      const val = document.getElementById("quantityType").value;
+      const container = document.getElementById("tonnesContainer");
+      const input = document.getElementById("tonnesValue");
+      if (val === "Tonnes") {
+        container.classList.remove("hidden");
+        input.required = true;
+      } else {
+        container.classList.add("hidden");
+        input.required = false;
+        input.value = "";
+      }
+    };
+
+    window.handleCarTypeChange = function() {
+      const val = document.getElementById("carType").value;
+      const countContainer = document.getElementById("carCountContainer");
+      const countInput = document.getElementById("carCount");
+      const otherContainer = document.getElementById("otherCarContainer");
+      const otherInput = document.getElementById("otherCarText");
+
+      if (!val) {
+        countContainer.classList.add("hidden");
+        otherContainer.classList.add("hidden");
+        countInput.required = false;
+        otherInput.required = false;
+        return;
+      }
+
+      if (val === "OTHER") {
+        countContainer.classList.remove("hidden");
+        countInput.required = true;
+        otherContainer.classList.remove("hidden");
+        otherInput.required = true;
+      } else {
+        otherContainer.classList.add("hidden");
+        otherInput.required = false;
+        otherInput.value = "";
+        countContainer.classList.remove("hidden");
+        countInput.required = true;
+      }
+    };
+
+    window.updateCharCount = function() {
+      const len = document.getElementById("otherCarText").value.length;
+      document.getElementById("charCounter").textContent = `${len}/12`;
+    };
+
+    window.handlePaymentStatusChange = function() {
+      const status = document.getElementById("paymentStatusSelect").value;
+      const container = document.getElementById("partialPaymentContainer");
+      const paidInput = document.getElementById("amountPaid");
+
+      if (status === "Partial") {
+        container.classList.remove("hidden");
+        paidInput.required = true;
+        calculateDebt();
+      } else {
+        container.classList.add("hidden");
+        paidInput.required = false;
+        paidInput.value = "";
+      }
+    };
+
+    window.calculateDebt = function() {
+      const initialTotal = parseFloat(document.getElementById("saleAmount").value) || 0;
+      const labour = parseFloat(document.getElementById("loadingLabourCost").value) || 0;
+      const total = Math.max(0, initialTotal - labour);
+      const paid = parseFloat(document.getElementById("amountPaid").value) || 0;
+      const debt = Math.max(0, total - paid);
+      document.getElementById("calculatedDebt").textContent = `KES ${debt.toLocaleString()}`;
+    };
+
+    function triggerFlowerShower() {
+      const emojis = ['🌸', '🌺', '🌹', '🌻', '🌷', '🌼', '💐'];
+      for (let i = 0; i < 35; i++) {
+        const particle = document.createElement('div');
+        particle.className = 'flower-particle';
+        particle.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+        particle.style.left = Math.random() * 100 + 'vw';
+        particle.style.animationDuration = (0.6 + Math.random() * 0.4) + 's';
+        particle.style.fontSize = (18 + Math.random() * 14) + 'px';
+        document.body.appendChild(particle);
+        setTimeout(() => particle.remove(), 1000);
+      }
+    }
+
+    document.getElementById("salesForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const salesPlate = document.getElementById("salesVehiclePlate").value.trim();
+      const salesPhone = document.getElementById("salesVehiclePhone").value.trim();
+      if (!salesPlate || !salesPhone) { alert("Vehicle plate number and driver phone number are required before saving a sale."); return; }
+      if (!/^[A-Za-z0-9 -]{1,20}$/.test(salesPlate)) { alert("Enter a valid vehicle plate number using letters and numbers only."); return; }
+      const now = new Date();
+      const timestamp = now.toLocaleString("en-KE", {
+        year: "numeric", month: "short", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit"
+      });
+
+      const salesNo = document.getElementById("salesNo").value;
+      const itemSold = document.getElementById("itemSold").value;
+      const carType = document.getElementById("carType").value;
+      const otherCarText = document.getElementById("otherCarText").value.trim();
+      const paymentStatus = document.getElementById("paymentStatusSelect").value;
+      const paymentMethod = document.getElementById("paymentMethod").value;
+      const initialSaleAmount = parseFloat(document.getElementById("saleAmount").value);
+      const loadingLabourCost = parseFloat(document.getElementById("loadingLabourCost").value) || 0;
+      if (!Number.isFinite(initialSaleAmount) || initialSaleAmount <= 0) { alert("Enter a valid initial total cost."); return; }
+      if (!Number.isFinite(loadingLabourCost) || loadingLabourCost < 0 || loadingLabourCost > initialSaleAmount) { alert("Loading labour must be zero or more, and cannot exceed the initial total cost."); return; }
+      const saleAmount = initialSaleAmount - loadingLabourCost;
+      if (saleAmount <= 0) { alert("The final total after deducting loading labour must be greater than zero."); return; }
+      const amountPaid = paymentStatus === "Partial" ? parseFloat(document.getElementById("amountPaid").value) || 0 : saleAmount;
+      if (amountPaid > saleAmount) { alert("Amount paid cannot exceed the final invoice total."); return; }
+      const debtAmt = Math.max(0, saleAmount - amountPaid);
+
+      if (carType === "OTHER" && otherCarText.length > 12) {
+        alert("Other car type cannot exceed 12 characters.");
+        return;
+      }
+
+      const record = {
+        salesNo: salesNo,
+        rawTimestamp: now.toISOString(),
+        timestamp: timestamp,
+        itemSold: itemSold,
+        stoneCategory: itemSold === "Stones" ? document.getElementById("stoneCategory").value : null,
+        stoneVariety: itemSold === "Stones" ? document.getElementById("stoneVariety").value : null,
+        stonesLength: itemSold === "Stones" ? document.getElementById("stonesLength").value : null,
+        quantityType: (itemSold === "Sand" || itemSold === "Ballast") ? document.getElementById("quantityType").value : null,
+        tonnesValue: (itemSold === "Sand" || itemSold === "Ballast" && document.getElementById("quantityType").value === "Tonnes") ? document.getElementById("tonnesValue").value : null,
+        tripsValue: (itemSold === "Murram" || itemSold === "Red soil") ? document.getElementById("tripsValue").value : null,
+        carType: carType,
+        carCount: document.getElementById("carCount").value.trim(),
+        vehiclePlate: document.getElementById("salesVehiclePlate").value.trim(),
+        vehiclePhone: document.getElementById("salesVehiclePhone").value.trim(),
+        otherCarText: otherCarText || null,
+        initialSaleAmount: initialSaleAmount,
+        loadingLabourCost: loadingLabourCost,
+        saleAmount: saleAmount,
+        amountPaid: amountPaid,
+        debtAmt: debtAmt,
+        paymentStatus: debtAmt > 0 ? "Partial" : "Completed",
+        paymentMethod: paymentMethod,
+        deliveryStatus: "Dispatched",
+        paymentHistory: [
+          {
+            entryId: `${salesNo}-PAY-1`,
+            label: "Initial Sale Entry",
+            timestamp: timestamp,
+            amountPaid: amountPaid,
+            remainingDebt: debtAmt,
+            paymentMethod: paymentMethod
+          }
+        ],
+        synced: false
+      };
+
+      const records = getRecords();
+      const editSalesNo = this.dataset.editSalesNo;
+      if (editSalesNo) {
+        const idx = records.findIndex(x => x.salesNo === editSalesNo);
+        if (idx < 0) { alert("Invoice no longer exists. Refresh and retry."); return; }
+        const old = records[idx];
+        const history = Array.isArray(old.paymentHistory) ? [...old.paymentHistory] : [];
+        if (history.length) { history[0] = { ...history[0], label: "Updated Invoice Entry", timestamp, amountPaid, remainingDebt: debtAmt, paymentMethod }; }
+        else history.push({ entryId: `${salesNo}-PAY-1`, label: "Updated Invoice Entry", timestamp, amountPaid, remainingDebt: debtAmt, paymentMethod });
+        record.paymentHistory = history;
+        record.salesNo = editSalesNo;
+        records[idx] = { ...old, ...record, salesNo: editSalesNo, paymentHistory: history };
+        delete this.dataset.editSalesNo;
+        this.querySelector('button[type="submit"]').innerHTML = '<i data-lucide="file-check-2" class="w-5 h-5"></i> Save Sales Invoice';
+        saveRecords(records);
+        renderLedger(); renderExpensesAndStock(); refreshUI();
+        alert("Invoice updated. Sales, debt, stock and related summaries refreshed immediately.");
+      } else {
+        records.unshift(record); saveRecords(records);
+        triggerFlowerShower();
+      }
+      this.reset();
+      delete this.dataset.editSalesNo;
+      document.getElementById("salesVehiclePlate").value = ""; document.getElementById("salesVehiclePhone").value = "";
+      document.getElementById("loadingLabourCost").value = "0";
+      handleItemChange(); handlePaymentStatusChange(); generateSalesNo();
+      switchTab(editSalesNo ? "tab-ledger" : "tab-dashboard");
+    });
+
+    window.openReportModal = function() { document.getElementById("reportModal").classList.remove("hidden"); };
+    window.closeReportModal = function() { document.getElementById("reportModal").classList.add("hidden"); };
+    window.handleReportScopeChange = function() {
+      const val = document.getElementById("reportTypeOption").value;
+      const customContainer = document.getElementById("customDateContainer");
+      if (val === "custom") customContainer.classList.remove("hidden");
+      else customContainer.classList.add("hidden");
+    };
+
+    window.executeReportExport = function() {
+      let records = getRecords();
+      if (!records.length) return alert("No records available to export.");
+
+      triggerFlowerShower();
+      setTimeout(() => {
+        closeReportModal();
+        const recipient = prompt("Enter email address to send report copy (CC: cnjuguna253@gmail.com):", "cnjuguna253@gmail.com");
+        if (recipient) {
+          const subject = encodeURIComponent(`Chanjuz Raw Material Investment - Report`);
+          const body = encodeURIComponent(`Hello,\n\nPlease find the generated report attached.\nTotal Records: ${records.length}\n\nRegards,\nChanjuz Raw Material Investment`);
+          window.location.href = `mailto:${encodeURIComponent(recipient.trim())}?cc=cnjuguna253@gmail.com&subject=${subject}&body=${body}`;
+        }
+      }, 300);
+    };
+
+    let requestedExportFormat = "csv";
+    window.openDataExportModal = function(format) { requestedExportFormat = format; const m=document.getElementById("dataExportModal"); m.classList.remove("hidden"); m.classList.add("flex"); };
+    window.closeDataExportModal = function() { const m=document.getElementById("dataExportModal"); m.classList.add("hidden"); m.classList.remove("flex"); };
+    window.executeDataExport = function() { const scope=document.getElementById("dataExportScope").value; closeDataExportModal(); if(requestedExportFormat==="csv") exportScopedCSV(scope); else exportScopedPDF(scope); };
+    window.exportScopedCSV = function(scope) {
+      const records = scope === "sales" ? getRecords().filter(r=>Number(r.debtAmt||0)===0) : getExpenses();
+      if(!records.length) return alert("No records available for this export.");
+      const rows = scope === "sales" ? [["SalesNo","Timestamp","Material","Plate","Phone","Amount","Paid","Debt"], ...records.map(r=>[r.salesNo,r.timestamp,r.itemSold,r.carCount||"",r.vehiclePhone||"",r.saleAmount,r.amountPaid,r.debtAmt])] : [["ExpenseID","Timestamp","Material","StoneCategory","StoneSize","StoneLengthFt","Plate","Phone","TotalSpent"], ...records.map(r=>[r.id,r.timestamp,r.material,r.stoneCategory||"",r.stoneSize||"",r.stoneLength||"",r.vehiclePlate||"",r.vehiclePhone||"",r.totalSpent])];
+      const csv=rows.map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n"); downloadBlob(new Blob([csv],{type:"text/csv;charset=utf-8"}),`Chanjuz_${scope}_${Date.now()}.csv`);
+    };
+    window.exportSalesForDrive = function() {
+      const rows = getRecords().filter(r => Number(r.debtAmt || 0) === 0);
+      if (!rows.length) return alert("No fully paid sales are available to export.");
+      const data = [["SalesNo","Timestamp","Material","PlateNumber","Phone","AmountKES","PaidKES","DebtKES"], ...rows.map(r=>[r.salesNo,r.timestamp,r.itemSold,r.carCount||"",r.vehiclePhone||"",r.saleAmount,r.amountPaid,r.debtAmt])];
+      const csv=data.map(row=>row.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\r\n");
+      downloadBlob(new Blob([csv],{type:"text/csv;charset=utf-8"}),`Chanjuz_Sales_For_Drive_${Date.now()}.csv`);
+      window.open("https://drive.google.com/drive/u/0/recent", "_blank", "noopener");
+      alert("Sales CSV created. Google Drive will open; upload the downloaded CSV manually. Direct Drive upload requires Google authentication and API integration.");
+    };
+    window.generateSingleSalePDFOnDoc = function(doc, record) {
+      doc.setFillColor(4,120,87); doc.rect(0,0,210,32,"F"); doc.setTextColor(255,255,255); doc.setFontSize(16); doc.setFont("helvetica","bold"); doc.text("CHANJUZ RAW MATERIAL INVESTMENT",14,15); doc.setFontSize(10); doc.setFont("helvetica","normal"); doc.text(`Invoice Statement: ${record.salesNo}`,14,23); doc.text(`Date: ${record.timestamp}`,115,23);
+      const rows=[["Sales Number",record.salesNo],["Timestamp",record.timestamp],["Material Sold",record.itemSold],["Vehicle Type",record.carType],["Vehicle Plate",record.vehiclePlate||"-"], ["Vehicle Count",record.carCount||"-"],["Phone",record.vehiclePhone||"-"],["Initial Total Cost",`KES ${Number(record.initialSaleAmount ?? (Number(record.saleAmount||0)+Number(record.loadingLabourCost||0))).toLocaleString()}`],["Less: Loading Labour",`KES ${Number(record.loadingLabourCost||0).toLocaleString()}`],["Final Total Cost",`KES ${Number(record.saleAmount||0).toLocaleString()}`],["Amount Paid",`KES ${Number(record.amountPaid||0).toLocaleString()}`],["Debt",`KES ${Number(record.debtAmt||0).toLocaleString()}`],["Payment Status",record.paymentStatus||"Completed"]];
+      if(record.itemSold==="Stones") rows.splice(3,0,["Stone details",`${record.stoneCategory||""} ${record.stoneVariety||""} (${record.stonesLength||""} ft)`]);
+      doc.autoTable({startY:38,head:[["Invoice Field","Details"]],body:rows,theme:"grid",headStyles:{fillColor:[4,120,87]}});
+      if(record.paymentHistory?.length) doc.autoTable({startY:doc.lastAutoTable.finalY+8,head:[["Payment Ref","Entry","Date","Mode","Paid","Remaining"]],body:record.paymentHistory.map(p=>[p.entryId,p.label,p.timestamp,p.paymentMethod,`KES ${Number(p.amountPaid||0).toLocaleString()}`,`KES ${Number(p.remainingDebt||0).toLocaleString()}`]),theme:"striped",styles:{fontSize:8}});
+    };
+    window.exportScopedPDF = function(scope) {
+      if(scope === "expenses") return exportExpensesPDF(true);
+      const records=getRecords().filter(r=>Number(r.debtAmt||0)===0); if(!records.length) return alert("No fully paid sales to export.");
+      const {jsPDF}=window.jspdf; const doc=new jsPDF(); records.forEach((r,i)=>{ if(i)doc.addPage(); generateSingleSalePDFOnDoc(doc,r); }); doc.save(`Chanjuz_FullyPaidSales_${Date.now()}.pdf`);
+    };
+    window.downloadBlob = function(blob, filename){const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+    window.openInvoicePreview = function(salesNo){const r=getRecords().find(x=>x.salesNo===salesNo);if(!r)return;const modal=document.getElementById("invoiceViewModal");document.getElementById("invoicePreviewContent").innerHTML=`<div class="border rounded-lg p-4 text-sm space-y-2"><h2 class="font-bold text-emerald-800">CHANJUZ RAW MATERIAL INVESTMENT</h2><p><b>Invoice:</b> ${r.salesNo}</p><p><b>Date:</b> ${r.timestamp}</p><p><b>Material:</b> ${r.itemSold}</p><p><b>Vehicle:</b> ${r.carType} • ${r.carCount||"N/A"}</p><p><b>Plate:</b> ${r.vehiclePlate||"N/A"}</p><p><b>Phone:</b> ${r.vehiclePhone||"N/A"}</p><p><b>Initial total cost:</b> KES ${Number(r.initialSaleAmount ?? (Number(r.saleAmount||0)+Number(r.loadingLabourCost||0))).toLocaleString()}</p><p><b>Less loading labour:</b> KES ${Number(r.loadingLabourCost||0).toLocaleString()}</p><p><b>Final total cost:</b> KES ${Number(r.saleAmount).toLocaleString()}</p><p><b>Paid:</b> KES ${Number(r.amountPaid).toLocaleString()}</p><p><b>Balance:</b> KES ${Number(r.debtAmt).toLocaleString()}</p><p><b>Status:</b> ${r.paymentStatus}</p></div><button onclick="generateSingleSalePDF(getRecords().find(x=>x.salesNo==='${r.salesNo}'))" class="mt-3 bg-emerald-700 text-white rounded-lg px-4 py-2">Download PDF on request</button>`;modal.classList.remove("hidden");modal.classList.add("flex");};
+    window.closeInvoicePreview=function(){const m=document.getElementById("invoiceViewModal");m.classList.add("hidden");m.classList.remove("flex");};
+
+
+    window.showAllDataPage = function(page) {
+      const sales=document.getElementById("allDataSalesPage"), exp=document.getElementById("allDataExpensesPage");
+      const sb=document.getElementById("allDataSalesBtn"), eb=document.getElementById("allDataExpensesBtn");
+      sales.classList.toggle("hidden",page!=="sales"); exp.classList.toggle("hidden",page!=="expenses");
+      sb.className=page==="sales"?"bg-emerald-700 text-white rounded-lg py-2 text-xs font-bold":"bg-gray-100 text-gray-700 rounded-lg py-2 text-xs font-bold";
+      eb.className=page==="expenses"?"bg-amber-600 text-white rounded-lg py-2 text-xs font-bold":"bg-gray-100 text-gray-700 rounded-lg py-2 text-xs font-bold";
+      if(page==="expenses") renderAllDataExpenses();
+    };
+    window.renderAllDataExpenses = function(){
+      const list=document.getElementById("allDataExpenseList"), exps=getExpenses();
+      list.innerHTML=exps.length?exps.map(e=>`<div class="border rounded-xl p-3 bg-amber-50/50"><div class="flex justify-between gap-2"><b class="text-sm">${e.material} • ${e.id}</b><b class="text-sm text-amber-800">KES ${Number(e.totalSpent||0).toLocaleString()}</b></div><p class="text-xs text-gray-600">${e.timestamp} • ${e.vehiclePlate||"Plate not entered"} • ${e.vehiclePhone||"Phone not entered"}</p><div class="flex flex-wrap gap-2 mt-2"><button onclick="downloadExpensePDF('${e.id}')" class="text-xs text-amber-800 underline">PDF</button><button onclick="emailExpenseRecord('${e.id}')" class="text-xs text-sky-800 underline">Email</button><button onclick="sendRecordToDrive('expenses','${e.id}')" class="text-xs text-violet-800 underline">Drive</button><button onclick="editExpense('${e.id}')" class="text-xs text-blue-700 underline">Edit</button><button onclick="deleteExpense('${e.id}')" class="text-xs text-red-700 underline">Delete</button></div></div>`).join(""):`<p class="text-gray-400 text-center text-xs py-4">No expense records found.</p>`;
+    };
+    window.editSaleInvoice = function(salesNo){
+      const r=getRecords().find(x=>x.salesNo===salesNo); if(!r)return alert("Invoice not found.");
+      const f=document.getElementById("salesForm"); f.dataset.editSalesNo=salesNo;
+      document.getElementById("salesNo").value=r.salesNo; document.getElementById("itemSold").value=r.itemSold; handleItemChange();
+      if(r.itemSold==="Stones"){document.getElementById("stoneCategory").value=r.stoneCategory||"";handleStoneCategoryChange();document.getElementById("stoneVariety").value=r.stoneVariety||"";document.getElementById("stonesLength").value=r.stonesLength||"";}
+      if(r.quantityType){document.getElementById("quantityType").value=r.quantityType;handleQuantityChange();document.getElementById("tonnesValue").value=r.tonnesValue||"";}
+      document.getElementById("tripsValue").value=r.tripsValue||""; document.getElementById("carType").value=(r.carType === "TATA-TIPA" ? "TIPPER" : (r.carType||""));handleCarTypeChange();
+      document.getElementById("carCount").value=r.carCount||"";document.getElementById("otherCarText").value=r.otherCarText||"";document.getElementById("salesVehiclePlate").value=r.vehiclePlate||"";document.getElementById("salesVehiclePhone").value=r.vehiclePhone||"";
+      document.getElementById("saleAmount").value=(r.initialSaleAmount ?? (Number(r.saleAmount||0)+Number(r.loadingLabourCost||0)));document.getElementById("loadingLabourCost").value=r.loadingLabourCost||0;document.getElementById("paymentStatusSelect").value=Number(r.debtAmt)>0?"Partial":"Completed";handlePaymentStatusChange();calculateDebt();
+      document.getElementById("amountPaid").value=r.amountPaid;document.getElementById("paymentMethod").value=r.paymentMethod||"Cash";
+      f.querySelector('button[type="submit"]').innerHTML='<i data-lucide="save" class="w-5 h-5"></i> Update Sales Invoice';
+      switchTab("tab-record"); if(window.lucide)lucide.createIcons();
+    };
+    window.deleteSaleInvoice = function(salesNo){if(!confirm(`Delete invoice ${salesNo}? Its payment history and linked sales totals will be removed and recalculated.`))return;saveRecords(getRecords().filter(r=>r.salesNo!==salesNo));renderLedger();renderExpensesAndStock();refreshUI();};
+    // Authenticated Google Apps Script bridge: configure the deployed endpoint once per browser.
+    window.getGoogleBridgeUrl = function(){
+      let endpoint=(localStorage.getItem("chanjuz_google_bridge_url")||"").trim();
+      if(!endpoint){endpoint=prompt("Paste your deployed Chanjuz Google Apps Script Web App URL (setup instructions are provided with the system):");if(!endpoint)return null;if(!/^https:\/\/script\.google\.com\/macros\/s\/.*\/exec$/.test(endpoint.trim())){alert("Please enter the deployed Google Apps Script URL ending in /exec.");return null;}localStorage.setItem("chanjuz_google_bridge_url",endpoint.trim());}
+      return endpoint;
+    };
+    // Configure both values required by cloudRequest(): the deployed URL and shared token.
+    // This definition intentionally replaces the older URL-only duplicate.
+    window.setGoogleBridgeUrl = function(){
+      const u = prompt("Paste your deployed Google Apps Script Web App URL ending in /exec:", localStorage.getItem("chanjuz_google_bridge_url") || "");
+      if (u === null) return;
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/.*\/exec$/.test(u.trim())) {
+        alert("Please enter a valid Google Apps Script Web App URL ending in /exec.");
+        return;
+      }
+      const t = prompt("Enter the exact shared token configured in Code.gs:", localStorage.getItem("chanjuz_google_bridge_token") || "");
+      if (t === null || !t.trim()) {
+        alert("A shared token is required.");
+        return;
+      }
+      localStorage.setItem("chanjuz_google_bridge_url", u.trim());
+      localStorage.setItem("chanjuz_google_bridge_token", t.trim());
+      initializeCloudSync();
+    };
+    window.buildSalePdfBlob = function(record){const {jsPDF}=window.jspdf;const doc=new jsPDF();generateSingleSalePDFOnDoc(doc,record);return doc.output("blob");};
+    window.buildExpensePdfBlob = function(e){const {jsPDF}=window.jspdf,doc=new jsPDF();doc.setFontSize(15);doc.text("CHANJUZ RAW MATERIAL INVESTMENT",14,18);doc.setFontSize(11);doc.text("Expense Record",14,27);doc.autoTable({startY:34,head:[["Field","Details"]],body:[["Reference",e.id],["Date",e.timestamp],["Material",e.material],["Stone category",e.stoneCategory||"-"],["Stone size",e.stoneSize||"-"],["Stone length",e.stoneLength?e.stoneLength+" ft":"-"],["Vehicle type",e.carType||"-"],["Vehicle count",e.vehicleCount||"-"],["Plate",e.vehiclePlate||"-"],["Phone",e.vehiclePhone||"-"],["Tonnage per vehicle",e.material==="Stones"?"Not applicable":e.tonnagePerVehicle||"-"],["Material cost",`KES ${Number(e.materialCost||0).toLocaleString()}`],["Labour",`KES ${Number(e.sandLabourCost||0).toLocaleString()}`],["Total spent",`KES ${Number(e.totalSpent||0).toLocaleString()}`]],theme:"grid"});return doc.output("blob");};
+    window.googleBridgeSend = async function(action,kind,id){
+      const endpoint=getGoogleBridgeUrl();if(!endpoint)return;
+      let record,blob,filename,subject;
+      if(kind==="sales"){record=getRecords().find(r=>r.salesNo===id);if(!record)return alert("Sales record not found.");blob=buildSalePdfBlob(record);filename=`${record.salesNo}_Statement.pdf`;subject=`Chanjuz Invoice ${record.salesNo}`;}
+      else{record=getExpenses().find(e=>e.id===id);if(!record)return alert("Expense record not found.");blob=buildExpensePdfBlob(record);filename=`Expense_${record.id}.pdf`;subject=`Chanjuz Expense ${record.id}`;}
+      const bridgeToken=(localStorage.getItem("chanjuz_google_bridge_token")||prompt("Enter the matching shared integration token configured in the Google Apps Script:")||"").trim();if(!bridgeToken)return;localStorage.setItem("chanjuz_google_bridge_token",bridgeToken);
+      const reader=new FileReader();reader.onload=async()=>{const base64=String(reader.result).split(",")[1];try{const resp=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({token:bridgeToken,action,filename,mimeType:"application/pdf",base64,recipient:"cnjuguna253@gmail.com",subject,recordType:kind,recordId:id})});const data=await resp.json();if(!resp.ok||!data.success)throw new Error(data.message||"Server did not confirm the action.");alert(action==="email"?"PDF emailed to cnjuguna253@gmail.com successfully.":"PDF uploaded to Google Drive successfully.");}catch(err){alert("Google integration could not complete. Check the Apps Script deployment, permissions and URL. Error: "+err.message);}};reader.onerror=()=>alert("Could not read the generated PDF.");reader.readAsDataURL(blob);
+    };
+    window.emailSaleRecord = function(salesNo){googleBridgeSend("email","sales",salesNo);};
+    window.emailExpenseRecord = function(id){googleBridgeSend("email","expenses",id);};
+    window.sendRecordToDrive = function(kind,id){googleBridgeSend("drive",kind,id);};
+    window.downloadExpensePDF = function(id){const e=getExpenses().find(x=>x.id===id);if(!e)return;const {jsPDF}=window.jspdf,doc=new jsPDF();doc.setFontSize(15);doc.text("CHANJUZ RAW MATERIAL INVESTMENT",14,18);doc.setFontSize(11);doc.text("Expense Record",14,27);doc.autoTable({startY:34,head:[["Field","Details"]],body:[["Reference",e.id],["Date",e.timestamp],["Material",e.material],["Stone category",e.stoneCategory||"-"],["Stone size",e.stoneSize||"-"],["Stone length",e.stoneLength?e.stoneLength+" ft":"-"],["Vehicle type",e.carType||"-"],["Vehicle count",e.vehicleCount||"-"],["Plate",e.vehiclePlate||"-"],["Phone",e.vehiclePhone||"-"],["Tonnage per vehicle",e.material==="Stones"?"Not applicable":e.tonnagePerVehicle||"-"],["Material cost",`KES ${Number(e.materialCost||0).toLocaleString()}`],["Labour",`KES ${Number(e.sandLabourCost||0).toLocaleString()}`],["Total spent",`KES ${Number(e.totalSpent||0).toLocaleString()}`]],theme:"grid"});doc.save(`Expense_${id}.pdf`);};
+    window.exportAllCSV = function() {
+      const records = getRecords();
+      if (!records.length) return alert("No records available to export.");
+      const headers = ["SalesNo", "Timestamp", "ItemSold", "PaymentMethod", "PaymentStatus", "TotalAmountKES", "AmountPaidKES", "RemainingDebtKES"];
+      const csvRows = [headers.join(",")];
+      records.forEach(r => {
+        csvRows.push([r.salesNo, `"${r.timestamp}"`, r.itemSold, r.paymentMethod, r.paymentStatus, r.saleAmount, r.amountPaid, r.debtAmt].join(","));
+      });
+      const blob = new Blob([csvRows.join("\n")], { type: "text/csv" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Chanjuz_Sales_${Date.now()}.csv`;
+      a.click();
+    };
+
+    window.updateDeliveryStatus = function(salesNo, newStatus) {
+      const records = getRecords();
+      const rec = records.find(r => r.salesNo === salesNo);
+      if (rec) {
+        rec.deliveryStatus = newStatus;
+        saveRecords(records);
+        refreshUI();
+      }
+    };
+
+    window.refreshUI = function() {
+      const records = getRecords();
+      const expenses = getExpenses();
+      const totalSum = records.reduce((sum, r) => sum + (Number(r.saleAmount) || 0), 0);
+      const totalExp = expenses.reduce((sum, e) => sum + (Number(e.totalSpent) || 0), 0);
+      const totalDebt = records.reduce((sum, r) => sum + (Number(r.debtAmt) || 0), 0);
+      const netBal = totalSum - totalExp;
+
+      const mpesaSum = records.filter(r => r.paymentMethod === "M-Pesa").reduce((sum, r) => sum + Number(r.saleAmount), 0);
+      const cashSum = records.filter(r => r.paymentMethod === "Cash").reduce((sum, r) => sum + Number(r.saleAmount), 0);
+      const bankSum = records.filter(r => r.paymentMethod === "Bank").reduce((sum, r) => sum + Number(r.saleAmount), 0);
+
+      document.getElementById("dashTotalSales").textContent = `KES ${totalSum.toLocaleString()}`;
+      document.getElementById("dashTotalCount").textContent = `${records.length} Record${records.length === 1 ? "" : "s"}`;
+      document.getElementById("dashTotalExpenses").textContent = `KES ${totalExp.toLocaleString()}`;
+      document.getElementById("dashTotalDebt").textContent = `KES ${totalDebt.toLocaleString()}`;
+      document.getElementById("dashNetBalance").textContent = `KES ${netBal.toLocaleString()}`;
+      document.getElementById("dashMpesaAmt").textContent = `KES ${mpesaSum.toLocaleString()}`;
+      document.getElementById("dashCashAmt").textContent = `KES ${cashSum.toLocaleString()}`;
+      document.getElementById("dashBankAmt").textContent = `KES ${bankSum.toLocaleString()}`;
+
+      if (totalSum > 0) {
+        const mpesaPct = Math.round((mpesaSum / totalSum) * 100);
+        const cashPct = Math.round((cashSum / totalSum) * 100);
+        const bankPct = Math.max(0, 100 - mpesaPct - cashPct);
+        document.getElementById("mpesaBar").style.width = `${mpesaPct}%`;
+        document.getElementById("cashBar").style.width = `${cashPct}%`;
+        document.getElementById("bankBar").style.width = `${bankPct}%`;
+      }
+
+      document.getElementById("statSand").textContent = records.filter(r => r.itemSold === "Sand" || r.itemSold === "Red soil" || r.itemSold === "Murram").length;
+      document.getElementById("statBallast").textContent = records.filter(r => r.itemSold === "Ballast").length;
+      document.getElementById("statStones").textContent = records.filter(r => r.itemSold === "Stones").length;
+
+      const recentContainer = document.getElementById("recentList");
+      if (records.length === 0) {
+        recentContainer.innerHTML = `<p class="text-gray-400 text-xs text-center py-4">No sales recorded yet.</p>`;
+      } else {
+        recentContainer.innerHTML = records.slice(0, 3).map(r => {
+          const status = r.deliveryStatus || "Dispatched";
+          const statusColor = status === "Delivery Done" ? "bg-green-100 text-green-800" : (status === "Pending Delivery" ? "bg-amber-100 text-amber-800" : "bg-blue-100 text-blue-800");
+          const hasDebt = Number(r.debtAmt) > 0;
+          return `
+            <div class="p-3 bg-gray-50 rounded-xl border ${hasDebt ? 'border-red-300 bg-red-50/30' : 'border-gray-100'} space-y-2">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="font-bold text-gray-800 text-xs">${r.salesNo} • ${r.itemSold}</p>
+                  <p class="text-[11px] text-gray-500">${r.timestamp}</p>
+                </div>
+                <div class="text-right">
+                  <p class="font-bold text-emerald-700 text-xs">KES ${Number(r.saleAmount).toLocaleString()}</p>
+                  ${hasDebt
+                    ? `<span class="text-[10px] font-bold text-red-700 bg-red-100 px-1.5 py-0.5 rounded">Debt: KES ${Number(r.debtAmt).toLocaleString()}</span>`
+                    : `<span class="text-[10px] text-gray-500">${r.paymentMethod} (Paid)</span>`}
+                </div>
+              </div>
+              <div class="flex items-center justify-between pt-1 border-t border-gray-200">
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${statusColor}">${status}</span>
+                <div class="flex items-center gap-1.5">
+                  ${hasDebt ? `<button onclick="openSettleDebtModal('${r.salesNo}')" class="text-[11px] bg-red-600 text-white font-semibold px-2 py-0.5 rounded">Settle Debt</button>` : ''}
+                  <select onchange="updateDeliveryStatus('${r.salesNo}', this.value)" class="text-[11px] bg-white border border-gray-300 rounded px-1.5 py-0.5 focus:outline-none">
+                    <option value="Dispatched" ${status === "Dispatched" ? "selected" : ""}>Dispatched</option>
+                    <option value="Pending Delivery" ${status === "Pending Delivery" ? "selected" : ""}>Pending Delivery</option>
+                    <option value="Delivery Done" ${status === "Delivery Done" ? "selected" : ""}>Delivery Done</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+      renderLedger();
+    };
+
+    window.renderLedger = function() {
+      const records = getRecords();
+      const query = (document.getElementById("searchInput")?.value || "").toLowerCase();
+      const filterMode = document.getElementById("debtFilter")?.value || "all";
+
+      const filtered = records.filter(r => {
+        const matchesText = r.salesNo.toLowerCase().includes(query) ||
+          r.itemSold.toLowerCase().includes(query) ||
+          r.paymentMethod.toLowerCase().includes(query) ||
+          (Number(r.debtAmt) > 0 && "debt".includes(query));
+
+        if (!matchesText) return false;
+        if (filterMode === "debt") return Number(r.debtAmt) > 0;
+        if (filterMode === "paid") return Number(r.debtAmt) === 0;
+        return true;
+      });
+
+      const container = document.getElementById("fullLedgerList");
+      if (filtered.length === 0) {
+        container.innerHTML = `<p class="text-gray-400 text-xs text-center py-6">No matching records found.</p>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(r => {
+        const status = r.deliveryStatus || "Dispatched";
+        const statusColor = status === "Delivery Done" ? "bg-green-100 text-green-800" : (status === "Pending Delivery" ? "bg-amber-100 text-amber-800" : "bg-blue-100 text-blue-800");
+        const hasDebt = Number(r.debtAmt) > 0;
+        const specDesc = r.itemSold === "Stones"
+          ? `${r.stoneCategory} (${r.stoneVariety}) - ${r.stonesLength} ft`
+          : (r.itemSold === "Murram" || r.itemSold === "Red soil" ? `${r.tripsValue} Trips` : (r.quantityType === "Tonnes" ? `${r.tonnesValue} Tonnes` : "Wholesale"));
+
+        // Individual Payment & Settlement Records inside the Invoice
+        const historyHTML = (r.paymentHistory || []).map((entry, idx) => `
+          <div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-gray-200 text-[11px]">
+            <div>
+              <p class="font-semibold text-gray-800">${entry.label}</p>
+              <p class="text-[10px] text-gray-500">${entry.timestamp} • Paid: <strong>KES ${Number(entry.amountPaid).toLocaleString()}</strong> • Rem. Debt: <strong>KES ${Number(entry.remainingDebt).toLocaleString()}</strong></p>
+            </div>
+            <button onclick="downloadIndividualEntryPDF('${r.salesNo}', ${idx})" class="ml-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold px-2 py-1 rounded flex items-center gap-1 shrink-0">
+              <i data-lucide="file-down" class="w-3 h-3"></i> PDF
+            </button>
+          </div>
+        `).join("");
+
+        return `
+          <div class="p-3.5 bg-gray-50 rounded-xl border ${hasDebt ? 'border-red-300 bg-red-50/20' : 'border-gray-200'} space-y-2.5">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <span class="font-mono font-bold text-xs text-emerald-800">${r.salesNo}</span><button onclick="openInvoicePreview('${r.salesNo}')" class="ml-2 text-[10px] text-blue-700 underline">Open invoice</button>
+                <p class="text-xs text-gray-700 font-medium mt-0.5">${r.itemSold} (${specDesc})</p>
+              </div>
+              <div class="text-right">
+                <span class="font-bold text-sm text-gray-900 block">KES ${Number(r.saleAmount).toLocaleString()}</span>
+                ${hasDebt
+                  ? `<span class="inline-block mt-0.5 text-[11px] text-red-700 bg-red-100 border border-red-200 font-extrabold px-2 py-0.5 rounded-full">Remaining Debt: KES ${Number(r.debtAmt).toLocaleString()}</span>`
+                  : `<span class="inline-block mt-0.5 text-[10px] text-emerald-700 bg-emerald-100 font-bold px-2 py-0.5 rounded-full">Debt Cleared</span>`}
+              </div>
+            </div>
+
+            <!-- Individual Payment / Debt Settlement Records with Individual PDF Links -->
+            <div class="space-y-1.5 pt-1">
+              <p class="text-[10px] font-bold uppercase text-gray-500 tracking-wider">Invoice Payment & Settlement Records:</p>
+              ${historyHTML}
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between pt-2 border-t border-gray-200 gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${statusColor}">${status}</span>
+                <select onchange="updateDeliveryStatus('${r.salesNo}', this.value)" class="text-[11px] bg-white border border-gray-300 rounded px-2 py-1 focus:outline-none">
+                  <option value="Dispatched" ${status === "Dispatched" ? "selected" : ""}>Dispatched</option>
+                  <option value="Pending Delivery" ${status === "Pending Delivery" ? "selected" : ""}>Pending Delivery</option>
+                  <option value="Delivery Done" ${status === "Delivery Done" ? "selected" : ""}>Delivery Done</option>
+                </select>
+              </div>
+              <div class="flex items-center gap-2">
+                ${hasDebt ? `<button onclick="openSettleDebtModal('${r.salesNo}')" class="bg-red-600 hover:bg-red-700 text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow-sm">Settle Debt</button>` : ''}
+                <button onclick='generateSingleSalePDF(${JSON.stringify(r)})' class="text-emerald-700 text-xs font-bold underline">PDF</button><button onclick="editSaleInvoice('${r.salesNo}')" class="text-blue-700 text-xs font-bold underline">Edit</button><button onclick="deleteSaleInvoice('${r.salesNo}')" class="text-red-700 text-xs font-bold underline">Delete</button><button onclick="emailSaleRecord('${r.salesNo}')" class="text-sky-700 text-xs font-bold underline">Email</button><button onclick="sendRecordToDrive('sales','${r.salesNo}')" class="text-violet-700 text-xs font-bold underline">Drive</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      lucide.createIcons();
+    };
+
+    window.updateDashboardInsightBanner = function(){
+      const records=getRecords(), expenses=getExpenses(), sales=records.reduce((a,r)=>a+Number(r.saleAmount||0),0), paid=records.reduce((a,r)=>a+Number(r.amountPaid||0),0), spent=expenses.reduce((a,e)=>a+Number(e.totalSpent||0),0), debt=records.reduce((a,r)=>a+Number(r.debtAmt||0),0);
+      const net=paid-spent; const list=[{label:"Sales Overview",title:`KES ${sales.toLocaleString()} sales`,text:`${records.length} invoices recorded • ${records.length?Math.round(sales/records.length).toLocaleString():0} average sale`,icon:"📈"},{label:"Expense Summary",title:`KES ${spent.toLocaleString()} spent`,text:`${expenses.length} expense records • costs tracked against deliveries`,icon:"🧾"},{label:"Collections",title:`KES ${paid.toLocaleString()} collected`,text:`Outstanding balances total KES ${debt.toLocaleString()}`,icon:"💰"},{label:"Business Position",title:`KES ${net.toLocaleString()} cash movement`,text:`Collections minus recorded expenses • updated from current records`,icon:"⚖️"}];
+      const idx=(window._bannerIdx||0)%list.length, item=list[idx];window._bannerIdx=idx+1;
+      const box=document.getElementById("dashboardInsightBanner");if(!box)return;box.classList.add("opacity-60");setTimeout(()=>{document.getElementById("insightBannerLabel").textContent=item.label;document.getElementById("insightBannerTitle").textContent=item.title;document.getElementById("insightBannerText").textContent=item.text;document.getElementById("insightBannerIcon").textContent=item.icon;box.classList.remove("opacity-60");const inner=box.querySelector(".flex");inner.style.animation="none";void inner.offsetWidth;inner.style.animation="insightSlideIn .65s ease-out";},350);
+    };
+    setInterval(updateDashboardInsightBanner,5000);
+
+    function renderChartsAndInsights() {
+      const records = getRecords();
+      const expenses = getExpenses();
+      const sandCount = records.filter(r => r.itemSold === "Sand" || r.itemSold === "Red soil" || r.itemSold === "Murram").length;
+      const ballastCount = records.filter(r => r.itemSold === "Ballast").length;
+      const stonesCount = records.filter(r => r.itemSold === "Stones").length;
+
+      const mpesaCount = records.filter(r => r.paymentMethod === "M-Pesa").length;
+      const cashCount = records.filter(r => r.paymentMethod === "Cash").length;
+      const bankCount = records.filter(r => r.paymentMethod === "Bank").length;
+
+      const insightsContainer = document.getElementById("insightsContainer");
+      if (records.length === 0) {
+        insightsContainer.innerHTML = `<p>No data recorded yet. Start recording sales to generate smart insights.</p>`;
+      } else {
+        const totalRev = records.reduce((acc, r) => acc + (Number(r.saleAmount) || 0), 0);
+        const totalExp = expenses.reduce((acc, e) => acc + (Number(e.totalSpent) || 0), 0);
+        const totalDebt = records.reduce((acc, r) => acc + (Number(r.debtAmt) || 0), 0);
+        const avgSale = Math.round(totalRev / records.length);
+
+        insightsContainer.innerHTML = `
+          <p>• <strong>Average Sale Value:</strong> <strong>KES ${avgSale.toLocaleString()}</strong> per transaction.</p>
+          <p>• <strong>Total Material Expenses:</strong> <strong>KES ${totalExp.toLocaleString()}</strong> logged.</p>
+          <p>• <strong>Total Outstanding Debt:</strong> <strong>KES ${totalDebt.toLocaleString()}</strong> pending collection.</p>
+          <p>• <strong>Total Transactions:</strong> You have logged a total of <strong>${records.length}</strong> sales.</p>
+        `;
+      }
+
+      const ctxMat = document.getElementById('materialChart').getContext('2d');
+      if (materialChartInstance) materialChartInstance.destroy();
+      materialChartInstance = new Chart(ctxMat, {
+        type: 'bar',
+        data: {
+          labels: ['Sand/Soil', 'Ballast', 'Stones'],
+          datasets: [{
+            label: 'Sales Count',
+            data: [sandCount, ballastCount, stonesCount],
+            backgroundColor: ['#047857', '#10b981', '#34d399'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+      });
+
+      const ctxPay = document.getElementById('paymentChart').getContext('2d');
+      if (paymentChartInstance) paymentChartInstance.destroy();
+      paymentChartInstance = new Chart(ctxPay, {
+        type: 'doughnut',
+        data: {
+          labels: ['M-Pesa', 'Cash', 'Bank'],
+          datasets: [{
+            data: [mpesaCount, cashCount, bankCount],
+            backgroundColor: ['#10b981', '#f59e0b', '#0284c7']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { position: 'bottom' }
+        }
+      });
+    }
+
+    // HARD REQUIRED-FIELD GUARD: validate on the Save button click and on form submit.
+    // Capture-phase handlers run before the existing save handlers, preventing bypasses.
+    (function enforceVehicleDetails() {
+      const requiredVehicleFields = [
+        { formId: 'salesForm', plateId: 'salesVehiclePlate', phoneId: 'salesVehiclePhone', label: 'sale' },
+        { formId: 'expenseForm', plateId: 'expVehiclePlate', phoneId: 'expVehiclePhone', label: 'expense' }
+      ];
+
+      requiredVehicleFields.forEach(function(cfg) {
+        const form = document.getElementById(cfg.formId);
+        const plate = document.getElementById(cfg.plateId);
+        const phone = document.getElementById(cfg.phoneId);
+        if (!form || !plate || !phone) return;
+
+        plate.required = true;
+        phone.required = true;
+        plate.setAttribute('aria-required', 'true');
+        phone.setAttribute('aria-required', 'true');
+
+        function validateVehicleDetails(event) {
+          const plateValue = plate.value.trim();
+          const phoneValue = phone.value.trim();
+          plate.setCustomValidity(plateValue ? '' : 'Vehicle plate number is required.');
+          phone.setCustomValidity(phoneValue ? '' : 'Driver phone number is required.');
+
+          let invalidField = null;
+          if (!plateValue) invalidField = plate;
+          else if (!/^[A-Za-z0-9 -]{1,20}$/.test(plateValue)) {
+            plate.setCustomValidity('Enter a valid vehicle plate number using letters and numbers only (maximum 20 characters).');
+            invalidField = plate;
+          } else if (!phoneValue) invalidField = phone;
+
+          if (invalidField) {
+            if (event) {
+              event.preventDefault();
+              event.stopPropagation();
+              if (typeof event.stopImmediatePropagation === 'function') event.stopImmediatePropagation();
+            }
+            alert(!plateValue
+              ? 'Vehicle plate number is required. Please enter it before saving this ' + cfg.label + '.'
+              : (!/^[A-Za-z0-9 -]{1,20}$/.test(plateValue)
+                ? 'Please enter a valid vehicle plate number (maximum 20 characters).'
+                : 'Driver phone number is required. Please enter it before saving this ' + cfg.label + '.'));
+            invalidField.focus();
+            return false;
+          }
+          return true;
+        }
+
+        // Re-check when the user changes either value so stale custom errors clear.
+        plate.addEventListener('input', function() { plate.setCustomValidity(''); });
+        phone.addEventListener('input', function() { phone.setCustomValidity(''); });
+
+        // Block the Save button itself before any inline or other click handler can save.
+        const saveButton = form.querySelector('button[type="submit"]');
+        if (saveButton) saveButton.addEventListener('click', function(event) {
+          if (!validateVehicleDetails(event)) return false;
+        }, true);
+
+        // Also block any normal or scripted requestSubmit() submission.
+        form.addEventListener('submit', function(event) {
+          validateVehicleDetails(event);
+        }, true);
+      });
+    })();
+
+    generateSalesNo();
+    renderExpensesAndStock();
+    refreshUI();
+    initializeCloudSync();
+    // Keep multiple devices reasonably current; the server remains the shared source of truth.
+    setInterval(async function(){
+      if (document.hidden || cloudSyncBusy || !googleBridgeConfig()) return;
+      try {
+        await cloudSyncQueue;
+        const data = await cloudRequest('loadData');
+        if (data.data) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(data.data.sales || []));
+          localStorage.setItem(EXPENSE_STORAGE_KEY, JSON.stringify(data.data.expenses || []));
+          refreshUI();
+          if (document.getElementById('tab-ledger').classList.contains('active')) { renderLedger(); renderAllDataExpenses(); }
+          setCloudStatus('All devices synced • ' + new Date().toLocaleTimeString(), true);
+        }
+      } catch (err) { setCloudStatus('Cloud sync check failed: ' + err.message, false); }
+    }, 30000);
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden && googleBridgeConfig()) initializeCloudSync(); });
+  </script>
+</body>
+</html>
